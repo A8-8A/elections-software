@@ -48,22 +48,26 @@ public class AuthService {
         if (req.password().getBytes(StandardCharsets.UTF_8).length > 72) {
             throw ApiException.badRequest("Password is too long");
         }
-        if (users.findByEmailIgnoreCase(email).isPresent() || admins.findByEmailIgnoreCase(email).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email already exists");
+        String phoneNormalized = phones.normalize(req.phone());
+        // One account per person: the same email OR the same phone number (in any format) can't sign up twice.
+        if (users.findByEmailIgnoreCase(email).isPresent() || admins.findByEmailIgnoreCase(email).isPresent()
+                || users.existsByPhoneNormalized(phoneNormalized)) {
+            throw accountExists();
         }
         User user = new User();
         user.setFirstName(req.firstName().trim());
         user.setLastName(req.lastName().trim());
         user.setEmail(email);
         user.setPhone(PhoneNormalizer.toAsciiDigits(req.phone()));
+        user.setPhoneNormalized(phoneNormalized);
         user.setPasswordHash(encoder.encode(req.password()));
         user.setStatus(UserStatus.APPROVED);
         user.setReviewedAt(Instant.now());
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            // Two sign-ups with the same email at the same moment: the unique index rejects the second.
-            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email already exists");
+            // Two sign-ups with the same email or phone at the same moment: a unique index rejects the second.
+            throw accountExists();
         }
         return new AuthPrincipal(user.getId(), Role.PROMOTER, user.getEmail(), user.getFullName());
     }
@@ -120,6 +124,12 @@ public class AuthService {
     private static boolean needsRehash(String hash) {
         return hash != null && hash.length() > 7 && hash.startsWith("$2")
                 && Integer.parseInt(hash.substring(4, 6)) > com.elections.promoter.security.SecurityConfig.BCRYPT_COST;
+    }
+
+    /** Deliberately doesn't say whether the email or the phone matched. */
+    private static ApiException accountExists() {
+        return new ApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS",
+                "An account with these details (email or phone number) already exists. Try signing in instead.");
     }
 
     private static ApiException invalidCredentials() {

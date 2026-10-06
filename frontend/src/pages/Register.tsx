@@ -25,6 +25,7 @@ export default function Register() {
   const [form, setForm] = useState<Form>({ firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '' })
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({})
   const [error, setError] = useState<string | null>(null)
+  const [exists, setExists] = useState(false)
   const [loading, setLoading] = useState(false)
   const { setUser } = useAuth()
   const navigate = useNavigate()
@@ -48,6 +49,7 @@ export default function Register() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setExists(false)
     if (!validate()) return
     setLoading(true)
     try {
@@ -60,6 +62,7 @@ export default function Register() {
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrors(err.fields as Partial<Record<keyof Form, string>>)
       setError(errorMessage(err))
+      setExists(err instanceof ApiError && err.code === 'ACCOUNT_EXISTS')
     } finally {
       setLoading(false)
     }
@@ -102,7 +105,12 @@ export default function Register() {
         <Field label="Confirm password" htmlFor="pw2" error={errors.confirm}>
           <Input id="pw2" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} invalid={!!errors.confirm} maxLength={72} />
         </Field>
-        {error && <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-700">
+            {error}
+            {exists && <Link to="/login" className="block mt-1.5 font-medium text-accent hover:underline">Go to sign in →</Link>}
+          </div>
+        )}
         <Button type="submit" size="lg" className="w-full" loading={loading}>Create account & start</Button>
       </form>
     </AuthLayout>

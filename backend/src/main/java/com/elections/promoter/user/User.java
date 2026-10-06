@@ -32,6 +32,9 @@ public class User {
     @Column(nullable = false)
     private String phone;
 
+    /** Canonical form of {@link #phone}, unique across accounts (see PhoneNormalizer). */
+    private String phoneNormalized;
+
     @Column(nullable = false)
     private String passwordHash;
 
@@ -57,6 +60,8 @@ public class User {
     public void setEmail(String email) { this.email = email; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getPhoneNormalized() { return phoneNormalized; }
+    public void setPhoneNormalized(String phoneNormalized) { this.phoneNormalized = phoneNormalized; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public UserStatus getStatus() { return status; }

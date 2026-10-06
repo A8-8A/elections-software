@@ -17,6 +17,7 @@ A private website for an election campaign's promoter team.
 
 ### Sign-up
 1. Anyone can create an account with first name, last name, email, phone number and a password. There is no email verification and no admin approval: they're signed in immediately.
+   One account per person: if the **email or the phone number** is already registered (the phone in any format, e.g. `+961 71 123 456`, `71123456` or Arabic digits), sign-up is refused with "An account with these details already exists" and a link to sign in.
 2. Promoters sign in with their email and password.
 3. An admin can **revoke** an account at any time (Admin → Promoters). It takes effect on that person's very next request, and they can't sign in again. Revoked accounts can be **restored**.
 
