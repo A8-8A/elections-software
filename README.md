@@ -76,12 +76,21 @@ Copy `.env.example` and fill it in. These are the important ones:
 | `DATABASE_URL` | Neon connection string (`postgresql://...`) |
 | `JWT_SECRET` | 32+ random characters (`openssl rand -base64 48`). Strongly recommended: without it the app starts with a random secret and everyone is signed out on each restart/redeploy. |
 | `FRONTEND_URL` | Public URL of the site, used in email links |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP account used to send emails. For Gmail, use an [App Password](https://myaccount.google.com/apppasswords). Brevo, Resend, Mailgun or SES also work. |
+| `BREVO_API_KEY` | Brevo API key used to send emails (recommended, see below) |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | Sender address (must be a verified sender in Brevo) and display name |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional SMTP alternative, only used when `BREVO_API_KEY` is empty |
 | `PHONE_COUNTRY_CODE` | Country code ignored when comparing numbers (default `961`) |
 | `TZ` | Timezone for "today" and the daily chart, e.g. `Asia/Beirut` |
 | `COOKIE_SECURE` | `true` in production (HTTPS). Use `false` only for local http. |
 
-If `MAIL_HOST` is empty, emails are **not sent**. The verification link is written to the server log instead, which is handy for local development.
+If neither `BREVO_API_KEY` nor `MAIL_HOST` is set, emails are **not sent**. The verification link is written to the server log instead, which is handy for local development.
+
+#### Sending email with Brevo (free plan: 300 emails/day)
+1. Create a free account at [brevo.com](https://www.brevo.com).
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: add the address emails should come from and confirm it. Use this address as `MAIL_FROM`.
+   For the best deliverability, also authenticate your own domain under **Domains** (adds SPF/DKIM DNS records). Addresses on free providers such as Gmail are more likely to land in spam.
+3. **SMTP & API → API Keys → Generate a new API key**, and set it as `BREVO_API_KEY`.
+4. Emails are sent over HTTPS to Brevo's API, so this also works on hosts that block outgoing SMTP ports.
 
 ### 3. Create an admin
 Start the backend once so the tables exist. Then, in the Neon **SQL Editor**, run [`scripts/create-admin.sql`](scripts/create-admin.sql) with your own email and password:

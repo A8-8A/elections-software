@@ -64,6 +64,9 @@ app:
   mail:
     from: ${MAIL_FROM:no-reply@example.com}
     from-name: ${MAIL_FROM_NAME:Engineering Tarbawi}
+    # Brevo transactional email API (preferred). Free plan: 300 emails/day. MAIL_FROM must be a verified sender in Brevo.
+    brevo-api-key: ${BREVO_API_KEY:}
+    brevo-api-url: ${BREVO_API_URL:https://api.brevo.com/v3}
   verification:
     ttl-hours: 48
   phone:

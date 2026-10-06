@@ -6,10 +6,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -21,16 +25,34 @@ public class MailService {
 
     private final ObjectProvider<JavaMailSender> senderProvider;
     private final AppProperties props;
-    private final boolean configured;
+    /** Preferred transport when BREVO_API_KEY is set; otherwise SMTP (MAIL_HOST); otherwise log only. */
+    private final BrevoEmailSender brevo;
+    private final boolean smtpConfigured;
 
     public MailService(ObjectProvider<JavaMailSender> senderProvider, AppProperties props,
-                       @Value("${spring.mail.host:}") String mailHost) {
+                       RestClient.Builder restClientBuilder, @Value("${spring.mail.host:}") String mailHost) {
         this.senderProvider = senderProvider;
         this.props = props;
-        this.configured = mailHost != null && !mailHost.isBlank();
-        if (!configured) {
-            log.warn("MAIL_HOST is not set: emails will be written to the log instead of being sent");
+        String apiKey = props.mail().brevoApiKey();
+        this.brevo = apiKey == null || apiKey.isBlank() ? null
+                : new BrevoEmailSender(restClientBuilder.clone().requestFactory(timeouts()),
+                        props.mail().brevoApiUrl(), apiKey.trim());
+        this.smtpConfigured = mailHost != null && !mailHost.isBlank();
+        if (brevo != null) {
+            log.info("Sending email through the Brevo API as {}", props.mail().from());
+        } else if (smtpConfigured) {
+            log.info("Sending email through SMTP host {}", mailHost);
+        } else {
+            log.warn("Neither BREVO_API_KEY nor MAIL_HOST is set: emails will be written to the log instead of being sent");
         }
+    }
+
+    /** Small JSON bodies are buffered so they're sent with a Content-Length header. */
+    private static ClientHttpRequestFactory timeouts() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(10_000);
+        factory.setReadTimeout(15_000);
+        return new BufferingClientHttpRequestFactory(factory);
     }
 
     @Async
@@ -65,21 +87,26 @@ public class MailService {
 
     private void send(String to, String subject, String greeting, String body,
                       String buttonText, String buttonUrl, String footer) {
-        if (!configured) {
+        if (brevo == null && !smtpConfigured) {
             log.info("[mail disabled] to={} subject='{}' link={}", to, subject, buttonUrl);
             return;
         }
+        String text = greeting + "\n\n" + body + (buttonUrl != null ? "\n\n" + buttonText + ": " + buttonUrl : "")
+                + (footer != null ? "\n\n" + footer : "");
+        String html = html(greeting, body, buttonText, buttonUrl, footer);
         try {
-            JavaMailSender sender = senderProvider.getObject();
-            MimeMessage message = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
-            helper.setFrom(props.mail().from(), props.mail().fromName());
-            helper.setTo(to);
-            helper.setSubject(subject);
-            String text = greeting + "\n\n" + body + (buttonUrl != null ? "\n\n" + buttonText + ": " + buttonUrl : "")
-                    + (footer != null ? "\n\n" + footer : "");
-            helper.setText(text, html(greeting, body, buttonText, buttonUrl, footer));
-            sender.send(message);
+            if (brevo != null) {
+                brevo.send(props.mail().from(), props.mail().fromName(), to, subject, text, html);
+            } else {
+                JavaMailSender sender = senderProvider.getObject();
+                MimeMessage message = sender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+                helper.setFrom(props.mail().from(), props.mail().fromName());
+                helper.setTo(to);
+                helper.setSubject(subject);
+                helper.setText(text, html);
+                sender.send(message);
+            }
             log.info("Sent '{}' email to {}", subject, to);
         } catch (Exception e) {
             log.error("Failed to send '{}' email to {}", subject, to, e);

@@ -18,7 +18,7 @@ public record AppProperties(
 
     public record Cookie(boolean secure) {}
 
-    public record Mail(String from, String fromName) {}
+    public record Mail(String from, String fromName, String brevoApiKey, String brevoApiUrl) {}
 
     public record Verification(long ttlHours) {}
 
