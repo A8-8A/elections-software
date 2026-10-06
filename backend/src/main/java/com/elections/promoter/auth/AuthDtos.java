@@ -31,12 +31,6 @@ public final class AuthDtos {
             @NotBlank(message = "Password is required") @Size(max = 1000, message = "Incorrect email or password") String password
     ) {}
 
-    public record VerifyEmailRequest(@NotBlank @Size(max = 200) String token) {}
-
-    public record ResendVerificationRequest(@NotBlank @Email @Size(max = 255) String email) {}
-
-    public record MessageResponse(String message) {}
-
     public record MeResponse(SessionUser user) {}
 
     public record SessionUser(Long id, String role, String email, String displayName) {

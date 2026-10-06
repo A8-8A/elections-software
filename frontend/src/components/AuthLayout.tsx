@@ -14,7 +14,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
             The private workspace for our promoter team. Log the supporters you reach, and watch the momentum build.
           </p>
         </div>
-        <p className="text-xs text-ink-3">Access is limited to approved team members.</p>
+        <p className="text-xs text-ink-3">For the Engineering Tarbawi promoter team.</p>
         <div className="absolute -bottom-40 -right-40 size-[30rem] rounded-full bg-brand/15 blur-3xl" />
       </div>
       <div className="flex flex-col items-center justify-center p-4 sm:p-8">

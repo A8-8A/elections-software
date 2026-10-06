@@ -2,8 +2,6 @@ import { NavLink, Outlet } from 'react-router-dom'
 import clsx from 'clsx'
 import { BarChart3, Copy, FileSpreadsheet, LayoutDashboard, LogOut, Trophy, UserCheck, Vote } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
-import { useApi } from '../../lib/useApi'
-import type { UserView } from '../../lib/types'
 import { Logo } from '../../components/ui'
 
 const NAV = [
@@ -11,14 +9,12 @@ const NAV = [
   { to: '/admin/votes', label: 'Votes', icon: Vote },
   { to: '/admin/duplicates', label: 'Duplicates', icon: Copy },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy },
-  { to: '/admin/promoters', label: 'Promoters', icon: UserCheck, badge: 'pending' as const },
+  { to: '/admin/promoters', label: 'Promoters', icon: UserCheck },
   { to: '/admin/data', label: 'Import & Export', icon: FileSpreadsheet },
 ]
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
-  const { data: pending } = useApi<UserView[]>('/api/admin/users?status=PENDING', { pollMs: 30000 })
-  const pendingCount = pending?.filter((u) => u.emailVerified).length ?? 0
 
   return (
     <div className="min-h-screen bg-mesh lg:grid lg:grid-cols-[248px_1fr]">
@@ -38,9 +34,6 @@ export default function AdminLayout() {
                   {isActive && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-gradient-to-b from-brand-cyan to-brand" />}
                   <item.icon className={clsx('size-4', isActive && 'text-brand')} />
                   <span className="flex-1">{item.label}</span>
-                  {item.badge && pendingCount > 0 && (
-                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-brand text-ink text-[11px] font-semibold grid place-items-center">{pendingCount}</span>
-                  )}
                 </>
               )}
             </NavLink>
@@ -67,7 +60,6 @@ export default function AdminLayout() {
                 className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-lg px-3 h-8 text-xs whitespace-nowrap',
                   isActive ? 'bg-brand text-ink font-medium' : 'text-white/65')}>
                 <item.icon className="size-3.5" />{item.label}
-                {item.badge && pendingCount > 0 && <span className="ml-0.5 rounded-full bg-warn text-ink px-1.5 text-[10px] font-semibold">{pendingCount}</span>}
               </NavLink>
             ))}
           </nav>

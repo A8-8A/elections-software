@@ -2,8 +2,8 @@
 
 A private website for an election campaign's promoter team.
 
-- **Promoters** request access, verify their email, wait for admin approval, then log the people who said they'll vote for the candidate. Each entry has name, phone, year of study, major and an optional comment. After every submission they get a random message thanking them.
-- **Admins** get a live dashboard with vote statistics, a promoter leaderboard, duplicate detection, search across all entries and comments, approval of sign-ups, and Excel import/export.
+- **Promoters** sign up with their name, email, phone and a password, and can start right away: they log the people who said they'll vote for the candidate. After each submission they get a random message thanking them.
+- **Admins** get a live dashboard with vote statistics, a promoter leaderboard, duplicate detection, search across all entries and comments, account management (revoke/restore), and Excel import/export.
 
 | Layer    | Tech |
 |----------|------|
@@ -15,12 +15,10 @@ A private website for an election campaign's promoter team.
 
 ## How it works
 
-### Sign-up flow
-1. A promoter registers with first name, last name, email, phone number and password.
-2. They get an email with a verification link (valid for 48 h). They can't sign in until they verify.
-3. Once verified, the request appears under **Admin → Promoters → Awaiting approval**.
-4. The admin approves the request (or rejects it). The promoter receives an email saying they can now sign in.
-5. An admin can **revoke** an approved promoter at any time. This takes effect on their very next request.
+### Sign-up
+1. Anyone can create an account with first name, last name, email, phone number and a password. There is no email verification and no admin approval: they're signed in immediately.
+2. Promoters sign in with their email and password.
+3. An admin can **revoke** an account at any time (Admin → Promoters). It takes effect on that person's very next request, and they can't sign in again. Revoked accounts can be **restored**.
 
 Admin accounts can't be created from the website. They are inserted directly into the database (see [Create an admin](#3-create-an-admin)).
 
@@ -37,7 +35,7 @@ Phone numbers are normalized before they're compared: spaces and symbols, a lead
 - **Votes:** search by name, phone, comment or promoter. Filter by counted/duplicate, promoter, year, major, or "has comment". Click a row to read the full comment and see who brought the voter. Entries can be deleted here.
 - **Duplicates:** repeated numbers and which promoters submitted them.
 - **Leaderboard:** podium plus a full ranking (counted votes, duplicates, last activity).
-- **Promoters:** approve, reject or revoke accounts.
+- **Promoters:** every account, searchable; revoke or restore access.
 - **Import & Export:**
   - *Export* downloads an `.xlsx` file with one row per voter: name, phone, year, major, comment, and the promoter who brought them (name, email, phone), plus a Leaderboard sheet. You can export counted votes only, or include duplicates.
   - *Import* uploads an `.xlsx` file. It needs at least a **Name** and a **Phone** column. Optional columns are *Year of Study*, *Major*, *Comment*, *Brought By* and *Promoter Email*. Header names are matched loosely, and a downloadable template is provided. Each row is linked to a promoter account by email, or by exact full name. Invalid rows are skipped and reported with their row number.
@@ -47,9 +45,8 @@ Phone numbers are normalized before they're compared: spaces and symbols, a lead
 - The session is a signed JWT stored in an **HttpOnly, Secure, SameSite=Strict** cookie, so page scripts can never read it.
 - **CSRF protection** uses the double-submit cookie pattern (`XSRF-TOKEN` cookie plus the `X-XSRF-TOKEN` header).
 - The account is re-checked on every request, so revoked users lose access immediately.
-- **Rate limiting** applies to login, registration, verification emails and submissions.
+- **Rate limiting** applies to login, registration and submissions.
 - Logins take the same time whether or not an account exists, which prevents checking which emails are registered.
-- Email verification tokens are random 256-bit values, and only their SHA-256 hash is stored.
 - Strict security headers are sent: Content-Security-Policy, HSTS, `X-Frame-Options: DENY` and a Referrer-Policy.
 - Every input is validated on the server. Generic error messages are returned, never stack traces.
 
@@ -75,22 +72,9 @@ Copy `.env.example` and fill it in. These are the important ones:
 |----------|---------|
 | `DATABASE_URL` | Neon connection string (`postgresql://...`) |
 | `JWT_SECRET` | 32+ random characters (`openssl rand -base64 48`). Strongly recommended: without it the app starts with a random secret and everyone is signed out on each restart/redeploy. |
-| `FRONTEND_URL` | Public URL of the site, used in email links |
-| `BREVO_API_KEY` | Brevo API key used to send emails (recommended, see below) |
-| `MAIL_FROM`, `MAIL_FROM_NAME` | Sender address (must be a verified sender in Brevo) and display name |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional SMTP alternative, only used when `BREVO_API_KEY` is empty |
 | `PHONE_COUNTRY_CODE` | Country code ignored when comparing numbers (default `961`) |
 | `TZ` | Timezone for "today" and the daily chart, e.g. `Asia/Beirut` |
 | `COOKIE_SECURE` | `true` in production (HTTPS). Use `false` only for local http. |
-
-If neither `BREVO_API_KEY` nor `MAIL_HOST` is set, emails are **not sent**. The verification link is written to the server log instead, which is handy for local development.
-
-#### Sending email with Brevo (free plan: 300 emails/day)
-1. Create a free account at [brevo.com](https://www.brevo.com).
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: add the address emails should come from and confirm it. Use this address as `MAIL_FROM`.
-   For the best deliverability, also authenticate your own domain under **Domains** (adds SPF/DKIM DNS records). Addresses on free providers such as Gmail are more likely to land in spam.
-3. **SMTP & API → API Keys → Generate a new API key**, and set it as `BREVO_API_KEY`.
-4. Emails are sent over HTTPS to Brevo's API, so this also works on hosts that block outgoing SMTP ports.
 
 ### 3. Create an admin
 Start the backend once so the tables exist. Then, in the Neon **SQL Editor**, run [`scripts/create-admin.sql`](scripts/create-admin.sql) with your own email and password:
@@ -131,7 +115,7 @@ The `Dockerfile` builds the React app and bundles it into the Spring Boot jar. T
 Any host that runs a Dockerfile works: Render, Railway, Fly.io, Google Cloud Run, a VPS, and so on.
 
 1. Push this repo and create a new **Web Service from the Dockerfile**.
-2. Set the environment variables from step 2. Set `FRONTEND_URL` to the service's public HTTPS URL.
+2. Set the environment variables from step 2.
 3. Deploy, then create your admin (step 3).
 
 The container listens on `$PORT` (default `8080`). The health check is at `/actuator/health`.
@@ -153,14 +137,13 @@ Measured on 1 CPU core with a 512 MB memory limit:
 ```
 backend/                 Spring Boot API
   src/main/java/com/elections/promoter/
-    auth/                registration, email verification, login
+    auth/                registration, login
     security/            JWT cookie auth, CSRF, security config
     voter/               voter entity, promoter endpoints, encouragement messages
-    admin/               dashboard stats, duplicates, leaderboard, Excel import/export, approvals
-    mail/                email templates and sending
+    admin/               dashboard stats, duplicates, leaderboard, Excel import/export, revoke/restore
   src/main/resources/db/migration/   Flyway SQL migrations
 frontend/                React app
-  src/pages/             login, register, verify email, promoter page
+  src/pages/             login, register, promoter page
   src/pages/admin/       admin dashboard pages
 scripts/create-admin.sql
 Dockerfile

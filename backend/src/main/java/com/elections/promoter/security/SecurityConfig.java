@@ -64,8 +64,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-verification",
-                                "/api/auth/login", "/api/auth/logout", "/api/admin/auth/login").permitAll()
+                                "/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/admin/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/promoter/**").hasRole("PROMOTER")

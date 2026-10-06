@@ -9,7 +9,6 @@ import com.elections.promoter.admin.AdminDtos.UserView;
 import com.elections.promoter.admin.AdminDtos.VoterView;
 import com.elections.promoter.common.ApiException;
 import com.elections.promoter.common.PhoneNormalizer;
-import com.elections.promoter.mail.MailService;
 import com.elections.promoter.user.User;
 import com.elections.promoter.user.UserRepository;
 import com.elections.promoter.user.UserStatus;
@@ -50,16 +49,14 @@ public class AdminController {
     private final ExcelService excel;
     private final UserRepository users;
     private final VoterRepository voters;
-    private final MailService mail;
     private final PhoneNormalizer phones;
 
     public AdminController(VoterAnalysisService analysis, ExcelService excel, UserRepository users,
-                           VoterRepository voters, MailService mail, PhoneNormalizer phones) {
+                           VoterRepository voters, PhoneNormalizer phones) {
         this.analysis = analysis;
         this.excel = excel;
         this.users = users;
         this.voters = voters;
-        this.mail = mail;
         this.phones = phones;
     }
 
@@ -176,32 +173,24 @@ public class AdminController {
         return all.map(UserView::of).toList();
     }
 
-    @PostMapping("/users/{id}/approve")
+    /** Re-enables a revoked account. */
+    @PostMapping("/users/{id}/restore")
     @Transactional
-    public UserView approve(@PathVariable Long id) {
-        User user = users.findById(id).orElseThrow(() -> ApiException.notFound("User not found"));
-        if (!user.isEmailVerified()) {
-            throw ApiException.badRequest("This user has not verified their email yet");
-        }
-        boolean changed = user.getStatus() != UserStatus.APPROVED;
-        user.setStatus(UserStatus.APPROVED);
-        user.setReviewedAt(Instant.now());
-        if (changed) {
-            mail.sendApproved(user.getEmail(), user.getFirstName());
-        }
-        return UserView.of(user);
+    public UserView restore(@PathVariable Long id) {
+        return setStatus(id, UserStatus.APPROVED);
     }
 
-    @PostMapping("/users/{id}/reject")
+    /** Blocks an account immediately: its open sessions stop working and it can no longer sign in. */
+    @PostMapping("/users/{id}/revoke")
     @Transactional
-    public UserView reject(@PathVariable Long id) {
+    public UserView revoke(@PathVariable Long id) {
+        return setStatus(id, UserStatus.REJECTED);
+    }
+
+    private UserView setStatus(Long id, UserStatus status) {
         User user = users.findById(id).orElseThrow(() -> ApiException.notFound("User not found"));
-        boolean changed = user.getStatus() != UserStatus.REJECTED;
-        user.setStatus(UserStatus.REJECTED);
+        user.setStatus(status);
         user.setReviewedAt(Instant.now());
-        if (changed && user.isEmailVerified()) {
-            mail.sendRejected(user.getEmail(), user.getFirstName());
-        }
         return UserView.of(user);
     }
 }

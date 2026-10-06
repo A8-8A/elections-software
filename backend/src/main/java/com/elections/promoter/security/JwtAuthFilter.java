@@ -61,7 +61,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     .map(a -> new AuthPrincipal(a.getId(), Role.ADMIN, a.getEmail(),
                             a.getDisplayName() != null ? a.getDisplayName() : "Admin"));
             case PROMOTER -> users.findById(data.subjectId())
-                    .filter(u -> u.isEmailVerified() && u.getStatus() == UserStatus.APPROVED)
+                    .filter(u -> u.getStatus() == UserStatus.APPROVED)
                     .map(u -> new AuthPrincipal(u.getId(), Role.PROMOTER, u.getEmail(), u.getFullName()));
         };
     }

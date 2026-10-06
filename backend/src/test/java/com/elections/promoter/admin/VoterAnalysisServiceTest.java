@@ -22,7 +22,6 @@ class VoterAnalysisServiceTest {
         u.setLastName("Test");
         u.setEmail(first.toLowerCase() + "@x.com");
         u.setStatus(UserStatus.APPROVED);
-        u.setEmailVerified(true);
         return u;
     }
 

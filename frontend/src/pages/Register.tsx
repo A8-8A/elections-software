@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { MailCheck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button, Field, Input } from '../components/ui'
 import { api, ApiError, errorMessage } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { phoneDigits } from '../lib/format'
+import type { SessionUser } from '../lib/types'
 
 type Form = { firstName: string; lastName: string; email: string; phone: string; password: string; confirm: string }
 
@@ -25,7 +26,8 @@ export default function Register() {
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({})
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [done, setDone] = useState(false)
+  const { setUser } = useAuth()
+  const navigate = useNavigate()
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
   const strength = passwordStrength(form.password)
@@ -51,8 +53,10 @@ export default function Register() {
     try {
       const { confirm: _confirm, ...body } = form
       void _confirm
-      await api('/api/auth/register', { method: 'POST', body })
-      setDone(true)
+      const res = await api<{ user: SessionUser }>('/api/auth/register', { method: 'POST', body })
+      setUser(res.user)
+      toast.success(`Welcome to the team, ${form.firstName.trim()}!`)
+      navigate('/app', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrors(err.fields as Partial<Record<keyof Form, string>>)
       setError(errorMessage(err))
@@ -61,31 +65,10 @@ export default function Register() {
     }
   }
 
-  if (done) {
-    return (
-      <AuthLayout title="Check your inbox" footer={<Link to="/login" className="text-accent hover:underline">Back to sign in</Link>}>
-        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center space-y-4">
-          <div className="mx-auto size-16 rounded-2xl bg-accent/15 grid place-items-center text-accent">
-            <MailCheck className="size-8" />
-          </div>
-          <p className="text-ink-2 text-sm leading-relaxed">
-            We sent a verification link to <span className="text-ink font-medium">{form.email}</span>.
-            Verify your email, then an admin will review your request. You'll receive an email once you're approved.
-          </p>
-          <ol className="text-left text-sm space-y-2 bg-surface-2 rounded-xl p-4 border border-line">
-            <li className="flex gap-2"><span className="text-good">✓</span> Account created</li>
-            <li className="flex gap-2"><span className="text-ink-3">2</span> Verify your email</li>
-            <li className="flex gap-2"><span className="text-ink-3">3</span> Wait for admin approval</li>
-          </ol>
-        </motion.div>
-      </AuthLayout>
-    )
-  }
-
   return (
     <AuthLayout
-      title="Request access"
-      subtitle="Join the promoter team. An admin will approve your account."
+      title="Create your account"
+      subtitle="Join the promoter team and start adding supporters right away."
       footer={<>Already have an account? <Link to="/login" className="text-accent hover:underline font-medium">Sign in</Link></>}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
@@ -120,7 +103,7 @@ export default function Register() {
           <Input id="pw2" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} invalid={!!errors.confirm} maxLength={72} />
         </Field>
         {error && <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
-        <Button type="submit" size="lg" className="w-full" loading={loading}>Create account</Button>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>Create account & start</Button>
       </form>
     </AuthLayout>
   )

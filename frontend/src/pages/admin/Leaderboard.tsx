@@ -28,7 +28,7 @@ export default function Leaderboard() {
     <>
       <PageHeader title="Leaderboard" subtitle="Ranked by counted votes. Duplicate submissions are not counted toward a promoter." />
       {data.length === 0 ? (
-        <Card><EmptyState icon={<Trophy className="size-5" />} title="No approved promoters yet" /></Card>
+        <Card><EmptyState icon={<Trophy className="size-5" />} title="No promoters yet" /></Card>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start mb-6">

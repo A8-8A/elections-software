@@ -5,7 +5,6 @@ import { Spinner } from './components/ui'
 import { useAuth } from './lib/auth'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import VerifyEmail from './pages/VerifyEmail'
 import PromoterHome from './pages/PromoterHome'
 
 // The admin console (charts etc.) is split out so promoters never download it.
@@ -35,7 +34,6 @@ export default function App() {
       <Route path="/login" element={<Login mode="promoter" />} />
       <Route path="/admin/login" element={<Login mode="admin" />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/app" element={<RequireRole role="PROMOTER"><PromoterHome /></RequireRole>} />
       <Route path="/admin" element={<RequireRole role="ADMIN"><L><AdminLayout /></L></RequireRole>}>
         <Route index element={<L><Overview /></L>} />

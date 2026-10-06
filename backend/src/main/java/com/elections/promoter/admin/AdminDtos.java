@@ -63,7 +63,6 @@ public final class AdminDtos {
             long withComments,
             long approvedPromoters,
             long activePromoters,
-            long pendingApprovals,
             List<Count> byYear,
             List<Count> byMajor,
             List<DayCount> timeline,
@@ -76,14 +75,13 @@ public final class AdminDtos {
             String lastName,
             String email,
             String phone,
-            boolean emailVerified,
             UserStatus status,
             Instant createdAt,
             Instant reviewedAt
     ) {
         public static UserView of(User u) {
             return new UserView(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.getPhone(),
-                    u.isEmailVerified(), u.getStatus(), u.getCreatedAt(), u.getReviewedAt());
+                    u.getStatus(), u.getCreatedAt(), u.getReviewedAt());
         }
     }
 

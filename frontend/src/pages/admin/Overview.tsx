@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowRight, CalendarDays, Copy, Crown, MessageSquareText, RefreshCw, TrendingUp, UserCheck, Users, Vote } from 'lucide-react'
+import { ArrowRight, CalendarDays, Copy, Crown, MessageSquareText, RefreshCw, TrendingUp, Users, Vote } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, Card, Spinner } from '../../components/ui'
 import { AXIS, ChartTooltip, GRID, Legend, SERIES } from '../../components/charts'
@@ -66,17 +66,10 @@ export default function Overview() {
         </div>
         <Kpi label="Today" value={s.votesToday} icon={<CalendarDays className="size-4" />} delay={0.05} />
         <Kpi label="Last 7 days" value={s.votesLast7Days} icon={<TrendingUp className="size-4" />} delay={0.1} />
-        <Kpi label="Active promoters" value={s.activePromoters} icon={<Users className="size-4" />} hint={`of ${s.approvedPromoters} approved`} delay={0.15} />
+        <Kpi label="Active promoters" value={s.activePromoters} icon={<Users className="size-4" />} hint={`of ${s.approvedPromoters} signed up`} delay={0.15} />
         <Kpi label="Duplicates" value={s.duplicateEntries} icon={<Copy className="size-4" />} hint={`${s.duplicateGroups} repeated numbers`} delay={0.2} />
       </div>
 
-      {s.pendingApprovals > 0 && (
-        <Link to="/admin/promoters" className="mt-4 flex items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm hover:bg-warn/15 transition-colors">
-          <UserCheck className="size-4 text-amber-700" />
-          <span><b>{s.pendingApprovals}</b> promoter{s.pendingApprovals > 1 ? 's are' : ' is'} waiting for approval</span>
-          <ArrowRight className="size-4 ml-auto" />
-        </Link>
-      )}
 
       <div className="grid xl:grid-cols-3 gap-4 mt-4">
         <div className="xl:col-span-2">

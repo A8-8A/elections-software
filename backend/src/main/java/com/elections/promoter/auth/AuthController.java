@@ -2,11 +2,8 @@ package com.elections.promoter.auth;
 
 import com.elections.promoter.auth.AuthDtos.LoginRequest;
 import com.elections.promoter.auth.AuthDtos.MeResponse;
-import com.elections.promoter.auth.AuthDtos.MessageResponse;
 import com.elections.promoter.auth.AuthDtos.RegisterRequest;
-import com.elections.promoter.auth.AuthDtos.ResendVerificationRequest;
 import com.elections.promoter.auth.AuthDtos.SessionUser;
-import com.elections.promoter.auth.AuthDtos.VerifyEmailRequest;
 import com.elections.promoter.common.RateLimiter;
 import com.elections.promoter.security.AuthCookies;
 import com.elections.promoter.security.AuthPrincipal;
@@ -51,27 +48,14 @@ public class AuthController {
         return new MeResponse(principal == null ? null : SessionUser.of(principal));
     }
 
+    /** Open sign-up: creates an active account and signs the new promoter in. */
     @PostMapping("/api/auth/register")
-    public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest req, HttpServletRequest http) {
+    public ResponseEntity<MeResponse> register(@Valid @RequestBody RegisterRequest req, HttpServletRequest http,
+                                               HttpServletResponse res) {
         rateLimiter.check("register:" + http.getRemoteAddr(), 100, Duration.ofMinutes(15));
-        authService.register(req);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new MessageResponse(
-                "Account created! We sent a verification link to your email."));
-    }
-
-    @PostMapping("/api/auth/verify-email")
-    public MessageResponse verify(@Valid @RequestBody VerifyEmailRequest req, HttpServletRequest http) {
-        rateLimiter.check("verify:" + http.getRemoteAddr(), 200, Duration.ofMinutes(15));
-        authService.verifyEmail(req.token());
-        return new MessageResponse("Email verified! An admin will now review your account.");
-    }
-
-    @PostMapping("/api/auth/resend-verification")
-    public MessageResponse resend(@Valid @RequestBody ResendVerificationRequest req, HttpServletRequest http) {
-        rateLimiter.check("resend:" + http.getRemoteAddr(), 50, Duration.ofMinutes(15));
-        rateLimiter.check("resend-email:" + req.email().toLowerCase(Locale.ROOT), 3, Duration.ofHours(1));
-        authService.resendVerification(req.email());
-        return new MessageResponse("If that account exists and is not verified yet, a new link is on its way.");
+        AuthPrincipal principal = authService.register(req);
+        cookies.write(res, jwtService.issue(principal.role(), principal.id()), jwtService.getTtl());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new MeResponse(SessionUser.of(principal)));
     }
 
     @PostMapping("/api/auth/login")

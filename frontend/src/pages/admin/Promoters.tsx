@@ -1,39 +1,42 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Clock, MailWarning, UserCheck, UserX, X } from 'lucide-react'
+import { RotateCcw, Search, UserCheck, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import clsx from 'clsx'
-import { Badge, Button, Card, EmptyState, Spinner } from '../../components/ui'
+import { Button, Card, EmptyState, Input, Spinner } from '../../components/ui'
 import { api, errorMessage } from '../../lib/api'
 import { fmtDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import type { UserView } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
 
-type Tab = 'pending' | 'unverified' | 'approved' | 'rejected'
+type Tab = 'active' | 'revoked'
 
 const TABS: { id: Tab; label: string; filter: (u: UserView) => boolean }[] = [
-  { id: 'pending', label: 'Awaiting approval', filter: (u) => u.status === 'PENDING' && u.emailVerified },
-  { id: 'unverified', label: 'Email not verified', filter: (u) => u.status === 'PENDING' && !u.emailVerified },
-  { id: 'approved', label: 'Approved', filter: (u) => u.status === 'APPROVED' },
-  { id: 'rejected', label: 'Rejected', filter: (u) => u.status === 'REJECTED' },
+  { id: 'active', label: 'Active', filter: (u) => u.status === 'APPROVED' },
+  { id: 'revoked', label: 'Revoked', filter: (u) => u.status === 'REJECTED' },
 ]
 
 export default function Promoters() {
   const { data, setData } = useApi<UserView[]>('/api/admin/users')
-  const [tab, setTab] = useState<Tab>('pending')
+  const [tab, setTab] = useState<Tab>('active')
+  const [q, setQ] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
 
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.id, data?.filter(t.filter).length ?? 0])), [data])
-  const list = data?.filter(TABS.find((t) => t.id === tab)!.filter) ?? []
+  const list = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    return (data ?? []).filter(TABS.find((t) => t.id === tab)!.filter).filter((u) => !needle ||
+      `${u.firstName} ${u.lastName} ${u.email} ${u.phone}`.toLowerCase().includes(needle))
+  }, [data, tab, q])
 
-  async function act(u: UserView, action: 'approve' | 'reject') {
-    if (action === 'reject' && u.status === 'APPROVED' && !confirm(`Revoke access for ${u.firstName} ${u.lastName}? They will be signed out immediately.`)) return
+  async function act(u: UserView, action: 'revoke' | 'restore') {
+    if (action === 'revoke' && !confirm(`Revoke access for ${u.firstName} ${u.lastName}? They will be signed out immediately and can't sign in until restored.`)) return
     setBusy(u.id)
     try {
       const updated = await api<UserView>(`/api/admin/users/${u.id}/${action}`, { method: 'POST' })
       setData((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? null)
-      toast.success(action === 'approve' ? `${u.firstName} approved. They've been notified by email.` : `${u.firstName} ${u.status === 'APPROVED' ? 'revoked' : 'rejected'}.`)
+      toast.success(action === 'revoke' ? `${u.firstName}'s access was revoked.` : `${u.firstName} can sign in again.`)
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -43,29 +46,32 @@ export default function Promoters() {
 
   return (
     <>
-      <PageHeader title="Promoters" subtitle="Approve sign-up requests. Approved promoters are notified by email and can sign in right away." />
-      <div className="flex gap-1 p-1 rounded-xl bg-surface-2 border border-line w-full sm:w-fit overflow-x-auto mb-4 scrollbar-thin">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={clsx('relative px-3 h-9 rounded-lg text-sm whitespace-nowrap cursor-pointer transition-colors', tab === t.id ? 'text-ink' : 'text-ink-3 hover:text-ink-2')}>
-            {tab === t.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-lg bg-white shadow-sm border border-line" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-            <span className="relative flex items-center gap-2">
-              {t.label}
-              <span className={clsx('text-[11px] rounded-full px-1.5', t.id === 'pending' && counts[t.id] > 0 ? 'bg-warn text-black font-semibold' : 'bg-surface-3 text-ink-3')}>{counts[t.id]}</span>
-            </span>
-          </button>
-        ))}
+      <PageHeader title="Promoters" subtitle="Anyone can sign up and start right away. Revoke an account to block it immediately; you can restore it later." />
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="flex gap-1 p-1 rounded-xl bg-surface-2 border border-line w-full sm:w-fit">
+          {TABS.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className={clsx('relative flex-1 sm:flex-none px-3 h-9 rounded-lg text-sm whitespace-nowrap cursor-pointer transition-colors', tab === t.id ? 'text-ink' : 'text-ink-3 hover:text-ink-2')}>
+              {tab === t.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-lg bg-white shadow-sm border border-line" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              <span className="relative flex items-center justify-center gap-2">
+                {t.label}
+                <span className="text-[11px] rounded-full px-1.5 bg-surface-3 text-ink-3">{counts[t.id]}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="size-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or phone…" className="pl-10" />
+        </div>
       </div>
-
-      {tab === 'unverified' && list.length > 0 && (
-        <p className="text-xs text-ink-3 mb-3 flex items-center gap-1.5"><MailWarning className="size-3.5" />These users haven't clicked their verification link yet, so they can't be approved.</p>
-      )}
 
       <Card className="overflow-hidden">
         {!data ? (
           <div className="py-20 grid place-items-center"><Spinner /></div>
         ) : list.length === 0 ? (
-          <EmptyState icon={tab === 'pending' ? <Clock className="size-5" /> : <UserCheck className="size-5" />} title={tab === 'pending' ? 'No pending requests' : 'Nobody here'} text={tab === 'pending' ? "You're all caught up." : undefined} />
+          <EmptyState icon={<UserCheck className="size-5" />} title={q ? 'No matches' : tab === 'active' ? 'No promoters yet' : 'No revoked accounts'}
+            text={!q && tab === 'active' ? 'Promoters appear here as soon as they sign up.' : undefined} />
         ) : (
           <ul className="divide-y divide-line/70">
             <AnimatePresence initial={false}>
@@ -81,18 +87,14 @@ export default function Promoters() {
                       <p className="text-xs text-ink-3 truncate">{u.email} · {u.phone}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-ink-3 sm:w-48">
-                    {u.emailVerified ? <Badge tone="good">Email verified</Badge> : <Badge tone="warn">Unverified</Badge>}
-                    <span className="hidden md:inline">{fmtDateTime(u.createdAt)}</span>
-                  </div>
-                  <div className="flex gap-2 sm:justify-end sm:w-56">
-                    {u.status !== 'APPROVED' && (
-                      <Button size="sm" variant="success" icon={<Check className="size-4" />} disabled={!u.emailVerified} loading={busy === u.id}
-                        onClick={() => void act(u, 'approve')}>Approve</Button>
-                    )}
-                    {u.status !== 'REJECTED' && (
-                      <Button size="sm" variant="danger" icon={u.status === 'APPROVED' ? <UserX className="size-4" /> : <X className="size-4" />} disabled={busy === u.id}
-                        onClick={() => void act(u, 'reject')}>{u.status === 'APPROVED' ? 'Revoke' : 'Reject'}</Button>
+                  <p className="text-xs text-ink-3 sm:w-44">Joined {fmtDateTime(u.createdAt)}</p>
+                  <div className="flex gap-2 sm:justify-end sm:w-32">
+                    {u.status === 'APPROVED' ? (
+                      <Button size="sm" variant="danger" icon={<UserX className="size-4" />} loading={busy === u.id}
+                        onClick={() => void act(u, 'revoke')}>Revoke</Button>
+                    ) : (
+                      <Button size="sm" variant="success" icon={<RotateCcw className="size-4" />} loading={busy === u.id}
+                        onClick={() => void act(u, 'restore')}>Restore</Button>
                     )}
                   </div>
                 </motion.li>

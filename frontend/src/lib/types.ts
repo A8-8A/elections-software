@@ -86,7 +86,6 @@ export type Stats = {
   withComments: number
   approvedPromoters: number
   activePromoters: number
-  pendingApprovals: number
   byYear: Count[]
   byMajor: Count[]
   timeline: DayCount[]
@@ -95,7 +94,8 @@ export type Stats = {
 
 export type DuplicateGroup = { phoneNormalized: string; entries: VoterView[] }
 
-export type UserStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+/** APPROVED = active, REJECTED = revoked by an admin */
+export type UserStatus = 'APPROVED' | 'REJECTED'
 
 export type UserView = {
   id: number
@@ -103,7 +103,6 @@ export type UserView = {
   lastName: string
   email: string
   phone: string
-  emailVerified: boolean
   status: UserStatus
   createdAt: string
   reviewedAt: string | null

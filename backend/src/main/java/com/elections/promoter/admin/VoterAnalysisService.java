@@ -179,7 +179,6 @@ public class VoterAnalysisService {
                 withComments,
                 users.stream().filter(u -> u.getStatus() == UserStatus.APPROVED).count(),
                 board.stream().filter(e -> e.totalSubmitted() > 0).count(),
-                users.stream().filter(u -> u.getStatus() == UserStatus.PENDING && u.isEmailVerified()).count(),
                 byYear.entrySet().stream().map(e -> new Count(e.getKey().name(), e.getKey().getLabel(), e.getValue())).toList(),
                 byMajor.entrySet().stream().map(e -> new Count(e.getKey().name(), e.getKey().getLabel(), e.getValue())).toList(),
                 timeline(views),
