@@ -5,10 +5,13 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -18,6 +21,7 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
     private static final String ISSUER = "promoter-platform";
 
     private final SecretKey key;
@@ -25,10 +29,19 @@ public class JwtService {
 
     public JwtService(AppProperties props) {
         String secret = props.jwt().secret();
-        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalStateException("JWT_SECRET must be set to at least 32 characters");
+        if (secret == null || secret.isBlank()) {
+            // Still secure, but every restart/redeploy signs everyone out, so a fixed secret should be configured.
+            log.warn("JWT_SECRET is not set: using a random secret. Users will be signed out on every restart. "
+                    + "Set JWT_SECRET to 32+ random characters (e.g. `openssl rand -base64 48`).");
+            byte[] random = new byte[64];
+            new SecureRandom().nextBytes(random);
+            this.key = Keys.hmacShaKeyFor(random);
+        } else if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET is too short: it must be at least 32 characters "
+                    + "(generate one with `openssl rand -base64 48`)");
+        } else {
+            this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         }
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.ttl = Duration.ofHours(props.jwt().ttlHours());
     }
 

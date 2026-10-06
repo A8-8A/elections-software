@@ -59,11 +59,12 @@ Phone numbers are normalized before they're compared: spaces and symbols, a lead
 
 ### 1. Create the Neon database
 1. Create a project at [console.neon.tech](https://console.neon.tech).
-2. Click **Connect**, pick the **Java** connection string, and turn **off** connection pooling (Flyway migrations need a direct connection).
-3. Split it into three values:
-   - `DATABASE_URL=jdbc:postgresql://ep-....neon.tech/neondb?sslmode=require`
-   - `DATABASE_USERNAME=neondb_owner`
-   - `DATABASE_PASSWORD=...`
+2. Click **Connect** and turn **off** connection pooling (Flyway migrations need a direct connection).
+3. Copy the connection string as-is into `DATABASE_URL`:
+   `postgresql://neondb_owner:<password>@ep-....neon.tech/neondb?sslmode=require`
+
+   The username and password are read from it automatically. (A JDBC URL plus separate
+   `DATABASE_USERNAME` / `DATABASE_PASSWORD` also works.)
 
 The tables are created automatically by Flyway the first time the backend starts.
 
@@ -72,8 +73,8 @@ Copy `.env.example` and fill it in. These are the important ones:
 
 | Variable | Purpose |
 |----------|---------|
-| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Neon connection |
-| `JWT_SECRET` | 32+ random characters (`openssl rand -base64 48`). **Required.** |
+| `DATABASE_URL` | Neon connection string (`postgresql://...`) |
+| `JWT_SECRET` | 32+ random characters (`openssl rand -base64 48`). Strongly recommended: without it the app starts with a random secret and everyone is signed out on each restart/redeploy. |
 | `FRONTEND_URL` | Public URL of the site, used in email links |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP account used to send emails. For Gmail, use an [App Password](https://myaccount.google.com/apppasswords). Brevo, Resend, Mailgun or SES also work. |
 | `PHONE_COUNTRY_CODE` | Country code ignored when comparing numbers (default `961`) |
@@ -101,7 +102,7 @@ Requirements: Java 21, Maven 3.9+, Node 20+, and a PostgreSQL database (Neon, or
 ```bash
 # Backend (http://localhost:8080). The "dev" profile sets a dev JWT secret and non-secure cookies.
 cd backend
-export DATABASE_URL=jdbc:postgresql://...  DATABASE_USERNAME=...  DATABASE_PASSWORD=...
+export DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require"
 SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
 
 # Frontend (http://localhost:5173). /api is proxied to the backend.

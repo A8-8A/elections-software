@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.elections.promoter.config.DatabaseUrlEnvironmentPostProcessor
