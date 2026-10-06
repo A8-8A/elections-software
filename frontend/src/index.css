@@ -3,7 +3,7 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* LAU Tarbawi brand: sky blue + cyan from the Tarbawi mark, black/white from the portrait logo,
+  /* Engineering Tarbawi brand: sky blue + cyan from the Tarbawi mark, black/white from the portrait logo,
      slate from the Arabic wordmark. */
   --color-brand: #56bae9;
   --color-brand-cyan: #62dcf7;

@@ -1,4 +1,4 @@
-# LAU Tarbawi: Election Promoter Platform
+# Engineering Tarbawi: Election Promoter Platform
 
 A private website for an election campaign's promoter team.
 

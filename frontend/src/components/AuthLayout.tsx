@@ -9,7 +9,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand via-brand-cyan to-brand" />
         <Logo subtitle />
         <div className="relative z-10 flex flex-col items-center text-center">
-          <img src="/brand/lau-tarbawi.png" alt="LAU Tarbawi" className="w-full max-w-md" />
+          <img src="/brand/engineering-tarbawi.png" alt="Engineering Tarbawi" className="w-full max-w-md" />
           <p className="mt-8 max-w-sm text-ink-2 leading-relaxed">
             The private workspace for our promoter team. Log the supporters you reach, and watch the momentum build.
           </p>
@@ -25,7 +25,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           className="w-full max-w-md"
         >
           <div className="lg:hidden mb-6 flex flex-col items-center">
-            <img src="/brand/lau-tarbawi.png" alt="LAU Tarbawi" className="w-56" />
+            <img src="/brand/engineering-tarbawi.png" alt="Engineering Tarbawi" className="w-56" />
           </div>
           <div className="glass rounded-3xl p-6 sm:p-8 relative overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-cyan" />

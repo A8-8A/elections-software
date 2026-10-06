@@ -114,7 +114,7 @@ export function Logo({ className, variant = 'light', subtitle = false }: { class
     <div className={clsx('flex items-center gap-2.5', className)}>
       <img src="/brand/tarbawi-mark.png" alt="" className="size-9 shrink-0" />
       <div className="leading-tight">
-        <span className={clsx('block font-semibold tracking-tight', variant === 'dark' ? 'text-white' : 'text-ink')}>LAU Tarbawi</span>
+        <span className={clsx('block font-semibold tracking-tight', variant === 'dark' ? 'text-white' : 'text-ink')}>Engineering Tarbawi</span>
         {subtitle && (
           <span dir="rtl" lang="ar" className={clsx('block text-[11px]', variant === 'dark' ? 'text-white/60' : 'text-ink-2')}>
             التعبئة التربوية

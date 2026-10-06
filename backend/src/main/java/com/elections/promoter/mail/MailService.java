@@ -97,7 +97,7 @@ public class MailService {
         return "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f8fb;padding:32px\">"
                 + "<div style=\"max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:32px;"
                 + "color:#0a0a0a;line-height:1.6;border-top:5px solid #56bae9\">"
-                + "<p style=\"margin:0 0 20px;font-weight:700;color:#3f5761;letter-spacing:.2px\">LAU Tarbawi</p>"
+                + "<p style=\"margin:0 0 20px;font-weight:700;color:#3f5761;letter-spacing:.2px\">Engineering Tarbawi</p>"
                 + "<h2 style=\"margin-top:0\">" + HtmlUtils.htmlEscape(greeting) + "</h2>"
                 + "<p>" + HtmlUtils.htmlEscape(body) + "</p>" + button
                 + (footer != null ? "<p style=\"color:#4b5563\">" + HtmlUtils.htmlEscape(footer) + "</p>" : "")
