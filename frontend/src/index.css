@@ -3,27 +3,33 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --color-bg: #0b0d14;
-  --color-surface: #12151f;
-  --color-surface-2: #181c29;
-  --color-surface-3: #20253a;
-  --color-line: #262b3d;
-  --color-ink: #f3f4f8;
-  --color-ink-2: #b4b8c8;
-  --color-ink-3: #7c8197;
-  --color-accent: #8b7cff;
-  --color-accent-2: #6d5efc;
-  --color-good: #22c55e;
-  --color-warn: #f5a524;
-  --color-bad: #ef4444;
+  /* LAU Tarbawi brand: sky blue + cyan from the Tarbawi mark, black/white from the portrait logo,
+     slate from the Arabic wordmark. */
+  --color-brand: #56bae9;
+  --color-brand-cyan: #62dcf7;
+  --color-brand-slate: #3f5761;
 
-  /* chart series (dark-surface steps of the validated reference palette) */
-  --color-series-1: #3987e5;
-  --color-series-2: #d95926;
+  --color-bg: #f4f8fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3f7fa;
+  --color-surface-3: #e6eef4;
+  --color-line: #dbe5ec;
+  --color-ink: #0a0a0a;
+  --color-ink-2: #3f5761;
+  --color-ink-3: #6a7f89;
+  --color-accent: #1479b0;
+  --color-accent-2: #56bae9;
+  --color-good: #16a34a;
+  --color-warn: #f59e0b;
+  --color-bad: #dc2626;
+
+  /* chart series (validated on white: deep brand blue + orange) */
+  --color-series-1: #1f8fd0;
+  --color-series-2: #eb6834;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html, body, #root {
@@ -39,19 +45,19 @@ body {
 
 .bg-mesh {
   background:
-    radial-gradient(60rem 40rem at 10% -10%, rgba(139, 124, 255, 0.18), transparent 60%),
-    radial-gradient(50rem 30rem at 110% 10%, rgba(57, 135, 229, 0.14), transparent 60%),
+    radial-gradient(55rem 35rem at 0% -10%, rgba(86, 186, 233, 0.22), transparent 60%),
+    radial-gradient(45rem 30rem at 110% 0%, rgba(98, 220, 247, 0.18), transparent 60%),
     var(--color-bg);
 }
 
 .glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
-  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 2px rgba(15, 40, 60, 0.04), 0 8px 24px -12px rgba(15, 40, 60, 0.08);
 }
 
 .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
-.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--color-surface-3); border-radius: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #c9d6df; border-radius: 8px; }
 
 /* Recharts focus outline */
 .recharts-wrapper *:focus { outline: none; }

@@ -71,7 +71,7 @@ export default function DataTools() {
       <PageHeader title="Import & Export" subtitle="Download the voter list as an Excel spreadsheet, or upload a spreadsheet to add entries in bulk." />
       <div className="grid lg:grid-cols-2 gap-4">
         <Card className="p-5 sm:p-6">
-          <div className="size-11 rounded-xl bg-series-1/15 text-sky-300 grid place-items-center"><Download className="size-5" /></div>
+          <div className="size-11 rounded-xl bg-series-1/15 text-accent grid place-items-center"><Download className="size-5" /></div>
           <h2 className="font-semibold mt-4">Export to Excel</h2>
           <p className="text-sm text-ink-2 mt-1">
             One row per voter: name, phone, year, major, comment, and the promoter who brought them (name, email, phone).
@@ -84,7 +84,7 @@ export default function DataTools() {
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <div className="size-11 rounded-xl bg-accent/15 text-violet-300 grid place-items-center"><Upload className="size-5" /></div>
+          <div className="size-11 rounded-xl bg-accent/15 text-accent grid place-items-center"><Upload className="size-5" /></div>
           <h2 className="font-semibold mt-4">Import from Excel</h2>
           <p className="text-sm text-ink-2 mt-1">
             Needs at least <b>Name</b> and <b>Phone</b> columns. Optional: Year of Study, Major, Comment, Brought By, Promoter Email.
@@ -127,7 +127,7 @@ export default function DataTools() {
               {result.errors.length > 0 && (
                 <div className="mt-3 max-h-40 overflow-y-auto scrollbar-thin space-y-1">
                   {result.errors.map((e) => (
-                    <p key={e.row} className="text-xs text-amber-200 flex gap-1.5"><AlertTriangle className="size-3.5 shrink-0" />Row {e.row}: {e.reason}</p>
+                    <p key={e.row} className="text-xs text-amber-800 flex gap-1.5"><AlertTriangle className="size-3.5 shrink-0" />Row {e.row}: {e.reason}</p>
                   ))}
                 </div>
               )}

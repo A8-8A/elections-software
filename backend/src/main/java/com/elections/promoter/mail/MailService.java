@@ -89,14 +89,15 @@ public class MailService {
     private static String html(String greeting, String body, String buttonText, String buttonUrl, String footer) {
         String button = buttonUrl == null ? "" :
                 "<p style=\"margin:28px 0\"><a href=\"" + HtmlUtils.htmlEscape(buttonUrl) + "\" "
-                        + "style=\"background:#6d5efc;color:#fff;padding:12px 22px;border-radius:10px;"
+                        + "style=\"background:#1479b0;color:#fff;padding:12px 22px;border-radius:10px;"
                         + "text-decoration:none;font-weight:600;display:inline-block\">"
                         + HtmlUtils.htmlEscape(buttonText) + "</a></p>"
                         + "<p style=\"font-size:12px;color:#6b7280\">Or paste this link in your browser:<br>"
                         + HtmlUtils.htmlEscape(buttonUrl) + "</p>";
-        return "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f4f8;padding:32px\">"
+        return "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f8fb;padding:32px\">"
                 + "<div style=\"max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:32px;"
-                + "color:#111827;line-height:1.6\">"
+                + "color:#0a0a0a;line-height:1.6;border-top:5px solid #56bae9\">"
+                + "<p style=\"margin:0 0 20px;font-weight:700;color:#3f5761;letter-spacing:.2px\">LAU Tarbawi</p>"
                 + "<h2 style=\"margin-top:0\">" + HtmlUtils.htmlEscape(greeting) + "</h2>"
                 + "<p>" + HtmlUtils.htmlEscape(body) + "</p>" + button
                 + (footer != null ? "<p style=\"color:#4b5563\">" + HtmlUtils.htmlEscape(footer) + "</p>" : "")

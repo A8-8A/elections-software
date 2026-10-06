@@ -82,7 +82,7 @@ export default function Login({ mode }: { mode: 'promoter' | 'admin' }) {
           </div>
         </Field>
         {error && (
-          <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-200">
+          <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-700">
             {error}
             {needsVerification && (
               <button type="button" onClick={resend} disabled={resending}

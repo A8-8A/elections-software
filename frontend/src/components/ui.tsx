@@ -21,11 +21,11 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, classN
         size === 'sm' && 'h-8 px-3 text-sm',
         size === 'md' && 'h-10 px-4 text-sm',
         size === 'lg' && 'h-12 px-6 text-base',
-        variant === 'primary' && 'bg-gradient-to-r from-accent-2 to-accent text-white shadow-lg shadow-accent/20 hover:brightness-110',
-        variant === 'secondary' && 'bg-surface-2 text-ink border border-line hover:bg-surface-3',
-        variant === 'ghost' && 'text-ink-2 hover:text-ink hover:bg-surface-2',
-        variant === 'danger' && 'bg-bad/15 text-red-300 border border-bad/30 hover:bg-bad/25',
-        variant === 'success' && 'bg-good/15 text-green-300 border border-good/30 hover:bg-good/25',
+        variant === 'primary' && 'bg-accent text-white shadow-md shadow-accent/25 hover:bg-[#0f6a9c]',
+        variant === 'secondary' && 'bg-surface text-ink border border-line shadow-sm hover:bg-surface-2',
+        variant === 'ghost' && 'text-ink-2 hover:text-ink hover:bg-surface-3',
+        variant === 'danger' && 'bg-bad/10 text-red-700 border border-bad/25 hover:bg-bad/15',
+        variant === 'success' && 'bg-good/10 text-green-700 border border-good/25 hover:bg-good/15',
         className,
       )}
     >
@@ -36,8 +36,8 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, classN
 }
 
 const fieldBase =
-  'w-full rounded-xl bg-surface-2 border border-line px-3.5 text-sm text-ink placeholder:text-ink-3 ' +
-  'transition-colors focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60'
+  'w-full rounded-xl bg-surface border border-line px-3.5 text-sm text-ink placeholder:text-ink-3 ' +
+  'transition-colors focus:outline-none focus:border-accent-2 focus:ring-4 focus:ring-accent-2/20 disabled:opacity-60'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(
   function Input({ className, invalid, ...rest }, ref) {
@@ -67,7 +67,7 @@ export function Field({ label, error, hint, children, htmlFor }: { label: string
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="block text-xs font-medium text-ink-2 uppercase tracking-wide">{label}</label>
       {children}
-      {error ? <p className="text-xs text-red-300">{error}</p> : hint ? <p className="text-xs text-ink-3">{hint}</p> : null}
+      {error ? <p className="text-xs text-red-700">{error}</p> : hint ? <p className="text-xs text-ink-3">{hint}</p> : null}
     </div>
   )
 }
@@ -82,11 +82,11 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: 'neutr
       className={clsx(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border whitespace-nowrap',
         tone === 'neutral' && 'bg-surface-3 border-line text-ink-2',
-        tone === 'good' && 'bg-good/10 border-good/30 text-green-300',
-        tone === 'warn' && 'bg-warn/10 border-warn/30 text-amber-300',
-        tone === 'bad' && 'bg-bad/10 border-bad/30 text-red-300',
-        tone === 'accent' && 'bg-accent/10 border-accent/30 text-violet-300',
-        tone === 'info' && 'bg-series-1/10 border-series-1/30 text-sky-300',
+        tone === 'good' && 'bg-good/10 border-good/25 text-green-700',
+        tone === 'warn' && 'bg-warn/15 border-warn/35 text-amber-800',
+        tone === 'bad' && 'bg-bad/10 border-bad/25 text-red-700',
+        tone === 'accent' && 'bg-accent-2/15 border-accent-2/40 text-accent',
+        tone === 'info' && 'bg-brand-cyan/15 border-brand-cyan/40 text-accent',
         className,
       )}
     >
@@ -109,11 +109,18 @@ export function EmptyState({ icon, title, text }: { icon: ReactNode; title: stri
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, variant = 'light', subtitle = false }: { className?: string; variant?: 'light' | 'dark'; subtitle?: boolean }) {
   return (
     <div className={clsx('flex items-center gap-2.5', className)}>
-      <img src="/favicon.svg" alt="" className="size-8" />
-      <span className="font-semibold tracking-tight">Campaign HQ</span>
+      <img src="/brand/tarbawi-mark.png" alt="" className="size-9 shrink-0" />
+      <div className="leading-tight">
+        <span className={clsx('block font-semibold tracking-tight', variant === 'dark' ? 'text-white' : 'text-ink')}>LAU Tarbawi</span>
+        {subtitle && (
+          <span dir="rtl" lang="ar" className={clsx('block text-[11px]', variant === 'dark' ? 'text-white/60' : 'text-ink-2')}>
+            التعبئة التربوية
+          </span>
+        )}
+      </div>
     </div>
   )
 }

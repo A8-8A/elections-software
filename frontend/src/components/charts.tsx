@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-/** Shared Recharts styling: recessive axes/grid, text in ink tokens, series colors from the validated palette. */
-export const SERIES = { counted: '#3987e5', duplicate: '#d95926' }
-export const AXIS = { stroke: '#7c8197', fontSize: 11, tickLine: false, axisLine: false } as const
-export const GRID = { stroke: '#262b3d', strokeDasharray: '0', vertical: false } as const
+/** Shared Recharts styling (light theme): recessive axes/grid, text in ink tokens, series colors from the validated palette. */
+export const SERIES = { counted: '#1f8fd0', duplicate: '#eb6834' }
+export const AXIS = { stroke: '#6a7f89', fontSize: 11, tickLine: false, axisLine: false } as const
+export const GRID = { stroke: '#e6eef4', strokeDasharray: '0', vertical: false } as const
 
 type Payload = { name?: string; value?: number | string; color?: string; dataKey?: string | number }
 
@@ -15,7 +15,7 @@ export function ChartTooltip({ active, payload, label, labelFormatter }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-line bg-surface-2/95 backdrop-blur px-3 py-2 shadow-xl text-xs">
+    <div className="rounded-xl border border-line bg-white/95 backdrop-blur px-3 py-2 shadow-lg shadow-slate-900/10 text-xs">
       <p className="text-ink-2 mb-1">{labelFormatter ? labelFormatter(label) : label}</p>
       {payload.map((p) => (
         <div key={String(p.dataKey)} className="flex items-center gap-2">

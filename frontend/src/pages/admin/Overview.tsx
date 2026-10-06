@@ -13,13 +13,13 @@ import { PageHeader } from './AdminLayout'
 function Kpi({ label, value, icon, hint, accent, delay = 0 }: { label: string; value: number; icon: ReactNode; hint?: ReactNode; accent?: boolean; delay?: number }) {
   return (
     <motion.div className="h-full" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
-      <Card className={`p-4 sm:p-5 h-full relative overflow-hidden ${accent ? 'border-accent/30 flex flex-col justify-center' : ''}`}>
-        {accent && <div className="absolute -top-12 -right-12 size-40 rounded-full bg-accent/20 blur-2xl" />}
+      <Card className={`p-4 sm:p-5 h-full relative overflow-hidden ${accent ? 'border-brand/40 flex flex-col justify-center' : ''}`}>
+        {accent && <><div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-cyan" /><div className="absolute -bottom-16 -right-12 size-48 rounded-full bg-brand-cyan/25 blur-3xl" /><img src="/brand/tarbawi-mark.png" alt="" className="absolute right-5 bottom-5 size-20 opacity-15" /></>}
         <div className="flex items-center justify-between">
           <p className="text-xs uppercase tracking-wide text-ink-3">{label}</p>
           <span className="text-ink-3">{icon}</span>
         </div>
-        <p className={`mt-2 font-semibold tabular-nums tracking-tight ${accent ? 'text-5xl sm:text-7xl bg-gradient-to-r from-ink to-violet-300 bg-clip-text text-transparent' : 'text-3xl'}`}>{fmtNum(value)}</p>
+        <p className={`mt-2 font-semibold tabular-nums tracking-tight ${accent ? 'text-5xl sm:text-7xl text-accent' : 'text-3xl'}`}>{fmtNum(value)}</p>
         {hint && <p className="text-xs text-ink-3 mt-1">{hint}</p>}
       </Card>
     </motion.div>
@@ -72,7 +72,7 @@ export default function Overview() {
 
       {s.pendingApprovals > 0 && (
         <Link to="/admin/promoters" className="mt-4 flex items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm hover:bg-warn/15 transition-colors">
-          <UserCheck className="size-4 text-amber-300" />
+          <UserCheck className="size-4 text-amber-700" />
           <span><b>{s.pendingApprovals}</b> promoter{s.pendingApprovals > 1 ? 's are' : ' is'} waiting for approval</span>
           <ArrowRight className="size-4 ml-auto" />
         </Link>
@@ -88,9 +88,9 @@ export default function Overview() {
                   <CartesianGrid {...GRID} />
                   <XAxis dataKey="date" {...AXIS} tickFormatter={fmtShortDate} minTickGap={24} />
                   <YAxis {...AXIS} allowDecimals={false} />
-                  <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<ChartTooltip labelFormatter={(l) => fmtShortDate(String(l))} />} />
-                  <Bar dataKey="votes" name="Counted" stackId="a" fill={SERIES.counted} stroke="#12151f" strokeWidth={1} />
-                  <Bar dataKey="duplicates" name="Duplicates" stackId="a" fill={SERIES.duplicate} radius={[4, 4, 0, 0]} stroke="#12151f" strokeWidth={1} />
+                  <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip labelFormatter={(l) => fmtShortDate(String(l))} />} />
+                  <Bar dataKey="votes" name="Counted" stackId="a" fill={SERIES.counted} stroke="#ffffff" strokeWidth={1} />
+                  <Bar dataKey="duplicates" name="Duplicates" stackId="a" fill={SERIES.duplicate} radius={[4, 4, 0, 0]} stroke="#ffffff" strokeWidth={1} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -106,7 +106,7 @@ export default function Overview() {
               {s.topPromoters.map((p, i) => (
                 <li key={p.promoterId}>
                   <div className="flex items-center gap-2 text-sm">
-                    <span className={`size-6 rounded-lg grid place-items-center text-[11px] font-semibold ${i === 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-surface-3 text-ink-2'}`}>
+                    <span className={`size-6 rounded-lg grid place-items-center text-[11px] font-semibold ${i === 0 ? 'bg-amber-400/25 text-amber-700' : 'bg-surface-3 text-ink-2'}`}>
                       {i === 0 ? <Crown className="size-3.5" /> : p.rank}
                     </span>
                     <span className="truncate flex-1">{p.name}</span>
@@ -129,8 +129,8 @@ export default function Overview() {
               <BarChart data={majors} layout="vertical" margin={{ left: 8, right: 16 }} barCategoryGap="22%">
                 <CartesianGrid {...GRID} vertical horizontal={false} />
                 <XAxis type="number" {...AXIS} allowDecimals={false} />
-                <YAxis type="category" dataKey="label" {...AXIS} width={92} tick={{ fill: '#b4b8c8', fontSize: 12 }} />
-                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<ChartTooltip />} />
+                <YAxis type="category" dataKey="label" {...AXIS} width={92} tick={{ fill: '#3f5761', fontSize: 12 }} />
+                <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip />} />
                 <Bar dataKey="value" name="Votes" fill={SERIES.counted} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -142,9 +142,9 @@ export default function Overview() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s.byYear} margin={{ left: -20, right: 4, top: 16 }} barCategoryGap="28%">
                 <CartesianGrid {...GRID} />
-                <XAxis dataKey="label" {...AXIS} tick={{ fill: '#b4b8c8', fontSize: 12 }} />
+                <XAxis dataKey="label" {...AXIS} tick={{ fill: '#3f5761', fontSize: 12 }} />
                 <YAxis {...AXIS} allowDecimals={false} />
-                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<ChartTooltip />} />
+                <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip />} />
                 <Bar dataKey="value" name="Votes" fill={SERIES.counted} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

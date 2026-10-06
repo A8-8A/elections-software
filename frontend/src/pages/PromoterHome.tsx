@@ -59,9 +59,10 @@ export default function PromoterHome() {
 
   return (
     <div className="min-h-screen bg-mesh">
-      <header className="sticky top-0 z-20 border-b border-line/60 bg-bg/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-line bg-white/80 backdrop-blur-xl">
+        <div className="h-1 bg-gradient-to-r from-brand via-brand-cyan to-brand" />
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Logo />
+          <Logo subtitle />
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-ink-2">{user?.displayName}</span>
             <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={() => void logout()}>Sign out</Button>
@@ -86,10 +87,10 @@ export default function PromoterHome() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                className="relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/20 via-accent/10 to-series-1/15 p-4 flex items-start gap-3"
+                className="relative overflow-hidden rounded-2xl border border-brand/40 bg-gradient-to-r from-brand/20 via-brand-cyan/15 to-white p-4 flex items-start gap-3 shadow-sm"
               >
-                <div className="size-10 shrink-0 rounded-xl bg-accent/25 grid place-items-center">
-                  <Sparkles className="size-5 text-violet-200" />
+                <div className="size-10 shrink-0 rounded-xl bg-white shadow-sm grid place-items-center">
+                  <Sparkles className="size-5 text-accent" />
                 </div>
                 <div className="flex-1">
                   <p className="font-medium">{cheer.text}</p>
@@ -142,11 +143,11 @@ export default function PromoterHome() {
 
         <aside className="space-y-6">
           <Card className="p-5 relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 size-40 rounded-full bg-accent/15 blur-2xl" />
+            <div className="absolute -top-10 -right-10 size-40 rounded-full bg-brand-cyan/25 blur-2xl" /><img src="/brand/tarbawi-mark.png" alt="" className="absolute right-4 bottom-4 size-14 opacity-20" />
             <p className="text-xs uppercase tracking-wide text-ink-3">Your contribution</p>
             <div className="flex items-end gap-2 mt-2">
               <motion.span key={total} initial={{ scale: 1.25, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }}
-                className="text-5xl font-semibold tabular-nums">{summary ? total : '–'}</motion.span>
+                className="text-5xl font-semibold tabular-nums text-accent">{summary ? total : '–'}</motion.span>
               <span className="text-ink-2 pb-1.5">supporters added</span>
             </div>
           </Card>

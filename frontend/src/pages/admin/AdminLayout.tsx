@@ -22,46 +22,52 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-mesh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="hidden lg:flex flex-col border-r border-line/60 bg-surface/40 backdrop-blur-xl sticky top-0 h-screen p-4">
-        <Logo className="px-2 py-2" />
-        <p className="px-2 mt-1 text-[11px] uppercase tracking-wider text-ink-3 flex items-center gap-1.5"><BarChart3 className="size-3" />Admin console</p>
-        <nav className="mt-6 space-y-1 flex-1">
+      <aside className="hidden lg:flex flex-col bg-ink text-white sticky top-0 h-screen p-4 relative overflow-hidden">
+        <div className="absolute -bottom-24 -left-24 size-72 rounded-full bg-brand/20 blur-3xl pointer-events-none" />
+        <Logo variant="dark" subtitle className="px-2 py-2" />
+        <p className="px-2 mt-2 text-[11px] uppercase tracking-wider text-white/45 flex items-center gap-1.5"><BarChart3 className="size-3" />Admin console</p>
+        <nav className="mt-6 space-y-1 flex-1 relative">
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}
               className={({ isActive }) => clsx(
-                'flex items-center gap-3 rounded-xl px-3 h-10 text-sm transition-colors',
-                isActive ? 'bg-accent/15 text-ink border border-accent/25' : 'text-ink-2 hover:text-ink hover:bg-surface-2 border border-transparent',
+                'relative flex items-center gap-3 rounded-xl px-3 h-10 text-sm transition-colors',
+                isActive ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white hover:bg-white/5',
               )}>
-              <item.icon className="size-4" />
-              <span className="flex-1">{item.label}</span>
-              {item.badge && pendingCount > 0 && (
-                <span className="min-w-5 h-5 px-1.5 rounded-full bg-warn text-black text-[11px] font-semibold grid place-items-center">{pendingCount}</span>
+              {({ isActive }) => (
+                <>
+                  {isActive && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-gradient-to-b from-brand-cyan to-brand" />}
+                  <item.icon className={clsx('size-4', isActive && 'text-brand')} />
+                  <span className="flex-1">{item.label}</span>
+                  {item.badge && pendingCount > 0 && (
+                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-brand text-ink text-[11px] font-semibold grid place-items-center">{pendingCount}</span>
+                  )}
+                </>
               )}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-line pt-4 px-2">
+        <div className="border-t border-white/10 pt-4 px-2 relative">
           <p className="text-sm font-medium truncate">{user?.displayName}</p>
-          <p className="text-xs text-ink-3 truncate">{user?.email}</p>
-          <button onClick={() => void logout()} className="mt-3 text-sm text-ink-2 hover:text-ink flex items-center gap-2 cursor-pointer">
+          <p className="text-xs text-white/50 truncate">{user?.email}</p>
+          <button onClick={() => void logout()} className="mt-3 text-sm text-white/70 hover:text-white flex items-center gap-2 cursor-pointer">
             <LogOut className="size-4" />Sign out
           </button>
         </div>
       </aside>
 
       <div className="min-w-0">
-        <header className="lg:hidden sticky top-0 z-30 bg-bg/80 backdrop-blur-xl border-b border-line/60">
+        <header className="lg:hidden sticky top-0 z-30 bg-ink text-white">
           <div className="flex items-center justify-between px-4 h-14">
-            <Logo />
-            <button onClick={() => void logout()} className="text-ink-2 cursor-pointer" aria-label="Sign out"><LogOut className="size-5" /></button>
+            <Logo variant="dark" />
+            <button onClick={() => void logout()} className="text-white/70 cursor-pointer" aria-label="Sign out"><LogOut className="size-5" /></button>
           </div>
           <nav className="flex gap-1 overflow-x-auto px-3 pb-2 scrollbar-thin">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end}
                 className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-lg px-3 h-8 text-xs whitespace-nowrap',
-                  isActive ? 'bg-accent/20 text-ink' : 'text-ink-2')}>
+                  isActive ? 'bg-brand text-ink font-medium' : 'text-white/65')}>
                 <item.icon className="size-3.5" />{item.label}
-                {item.badge && pendingCount > 0 && <span className="ml-0.5 rounded-full bg-warn text-black px-1.5 text-[10px] font-semibold">{pendingCount}</span>}
+                {item.badge && pendingCount > 0 && <span className="ml-0.5 rounded-full bg-warn text-ink px-1.5 text-[10px] font-semibold">{pendingCount}</span>}
               </NavLink>
             ))}
           </nav>

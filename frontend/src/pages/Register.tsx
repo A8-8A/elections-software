@@ -118,7 +118,7 @@ export default function Register() {
         <Field label="Confirm password" htmlFor="pw2" error={errors.confirm}>
           <Input id="pw2" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} invalid={!!errors.confirm} maxLength={72} />
         </Field>
-        {error && <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-200">{error}</div>}
+        {error && <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
         <Button type="submit" size="lg" className="w-full" loading={loading}>Create account</Button>
       </form>
     </AuthLayout>

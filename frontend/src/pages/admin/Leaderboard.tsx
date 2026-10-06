@@ -9,9 +9,9 @@ import type { LeaderboardEntry } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
 
 const PODIUM = [
-  { ring: 'border-amber-400/40', glow: 'bg-amber-400/20', text: 'text-amber-300', icon: Crown, height: 'sm:pt-0' },
-  { ring: 'border-slate-300/30', glow: 'bg-slate-300/10', text: 'text-slate-200', icon: Medal, height: 'sm:pt-8' },
-  { ring: 'border-orange-400/30', glow: 'bg-orange-400/10', text: 'text-orange-300', icon: Medal, height: 'sm:pt-14' },
+  { ring: 'border-amber-400/60', glow: 'bg-amber-300/40', text: 'text-amber-600', icon: Crown, height: 'sm:pt-0' },
+  { ring: 'border-slate-300', glow: 'bg-slate-300/40', text: 'text-slate-500', icon: Medal, height: 'sm:pt-8' },
+  { ring: 'border-orange-300', glow: 'bg-orange-300/30', text: 'text-orange-600', icon: Medal, height: 'sm:pt-14' },
 ]
 
 export default function Leaderboard() {
@@ -75,7 +75,7 @@ export default function Leaderboard() {
                       <td className="px-4 py-3 text-right font-semibold tabular-nums">{e.votes}</td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         {e.duplicates > 0
-                          ? <Link to={`/admin/votes?promoterId=${e.promoterId}&status=duplicate`} className="text-amber-300 hover:underline">{e.duplicates}</Link>
+                          ? <Link to={`/admin/votes?promoterId=${e.promoterId}&status=duplicate`} className="text-amber-700 hover:underline">{e.duplicates}</Link>
                           : <span className="text-ink-3">0</span>}
                       </td>
                       <td className="px-4 py-3 text-right text-ink-3 text-xs hidden sm:table-cell">{timeAgo(e.lastActivity)}</td>

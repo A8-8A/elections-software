@@ -112,7 +112,7 @@ export default function Votes() {
               <option value="promoter">Promoter</option>
             </Select>
             <button onClick={() => setWithComment(!withComment)}
-              className={`h-11 px-3 rounded-xl border text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${withComment ? 'border-accent/40 bg-accent/15 text-ink' : 'border-line bg-surface-2 text-ink-2 hover:text-ink'}`}>
+              className={`h-11 px-3 rounded-xl border text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${withComment ? 'border-brand bg-brand/15 text-accent' : 'border-line bg-surface text-ink-2 hover:text-ink'}`}>
               <MessageSquareText className="size-4" />Comments
             </button>
           </div>
@@ -204,7 +204,7 @@ function VoterDrawer({ voter: v, onClose, onDelete }: { voter: VoterView; onClos
 
   return (
     <>
-      <motion.div className="fixed inset-0 bg-black/50 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-label="Entry details"
         className="fixed right-0 top-0 bottom-0 w-full sm:w-[420px] bg-surface border-l border-line z-50 flex flex-col"
         initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
@@ -215,7 +215,7 @@ function VoterDrawer({ voter: v, onClose, onDelete }: { voter: VoterView; onClos
         <div className="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin">
           {v.duplicate ? (
             <div className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm">
-              <p className="font-medium text-amber-200 flex items-center gap-1.5"><Copy className="size-4" />Duplicate entry</p>
+              <p className="font-medium text-amber-800 flex items-center gap-1.5"><Copy className="size-4" />Duplicate entry</p>
               <p className="text-ink-2 mt-1">This number was first added by <b className="text-ink">{v.originalPromoterName}</b>. It is not counted for {v.promoterName}.</p>
             </div>
           ) : v.duplicateGroupSize > 1 ? (

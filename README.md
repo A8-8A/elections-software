@@ -1,4 +1,4 @@
-# Campaign HQ: Election Promoter Platform
+# LAU Tarbawi: Election Promoter Platform
 
 A private website for an election campaign's promoter team.
 

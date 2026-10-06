@@ -63,7 +63,7 @@ app:
     secure: ${COOKIE_SECURE:true}
   mail:
     from: ${MAIL_FROM:no-reply@example.com}
-    from-name: ${MAIL_FROM_NAME:Campaign Team}
+    from-name: ${MAIL_FROM_NAME:LAU Tarbawi}
   verification:
     ttl-hours: 48
   phone:

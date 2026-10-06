@@ -48,10 +48,10 @@ export default function Promoters() {
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={clsx('relative px-3 h-9 rounded-lg text-sm whitespace-nowrap cursor-pointer transition-colors', tab === t.id ? 'text-ink' : 'text-ink-3 hover:text-ink-2')}>
-            {tab === t.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-lg bg-surface-3 border border-line" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+            {tab === t.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-lg bg-white shadow-sm border border-line" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
             <span className="relative flex items-center gap-2">
               {t.label}
-              <span className={clsx('text-[11px] rounded-full px-1.5', t.id === 'pending' && counts[t.id] > 0 ? 'bg-warn text-black font-semibold' : 'bg-surface text-ink-3')}>{counts[t.id]}</span>
+              <span className={clsx('text-[11px] rounded-full px-1.5', t.id === 'pending' && counts[t.id] > 0 ? 'bg-warn text-black font-semibold' : 'bg-surface-3 text-ink-3')}>{counts[t.id]}</span>
             </span>
           </button>
         ))}
@@ -73,7 +73,7 @@ export default function Promoters() {
                 <motion.li key={u.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}
                   className="px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="size-10 rounded-xl bg-gradient-to-br from-accent/40 to-series-1/40 grid place-items-center font-semibold text-sm shrink-0">
+                    <div className="size-10 rounded-xl bg-gradient-to-br from-brand to-brand-cyan text-white grid place-items-center font-semibold text-sm shrink-0">
                       {u.firstName[0]}{u.lastName[0]}
                     </div>
                     <div className="min-w-0">
