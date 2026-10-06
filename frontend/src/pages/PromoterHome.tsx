@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { LogOut, Phone, Send, Sparkles, UserPlus, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import { Badge, Button, Card, EmptyState, Field, Input, Logo, Select, Spinner, Textarea } from '../components/ui'
+import { api, ApiError, errorMessage } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { timeAgo } from '../lib/format'
+import { MAJORS, YEARS, majorLabel, yearLabel, type Major, type PromoterSummary, type Year } from '../lib/types'
+
+type Form = { fullName: string; phone: string; yearOfStudy: Year; major: Major; comment: string }
+const EMPTY: Form = { fullName: '', phone: '', yearOfStudy: 'UNKNOWN', major: 'UNKNOWN', comment: '' }
+
+export default function PromoterHome() {
+  const { user, logout } = useAuth()
+  const [summary, setSummary] = useState<PromoterSummary | null>(null)
+  const [form, setForm] = useState<Form>(EMPTY)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [cheer, setCheer] = useState<{ id: number; text: string } | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+
+  const load = useCallback(async () => {
+    try {
+      setSummary(await api<PromoterSummary>('/api/promoter/summary'))
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }, [])
+
+  useEffect(() => { void load() }, [load])
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const errs: Record<string, string> = {}
+    if (!form.fullName.trim()) errs.fullName = 'Name is required'
+    if (form.phone.replace(/\D/g, '').length < 6) errs.phone = 'Enter a valid phone number'
+    setErrors(errs)
+    if (Object.keys(errs).length) return
+    setSaving(true)
+    try {
+      const res = await api<{ message: string; totalSubmitted: number }>('/api/promoter/voters', {
+        method: 'POST',
+        body: { ...form, comment: form.comment.trim() || null },
+      })
+      setCheer({ id: Date.now(), text: res.message })
+      setForm(EMPTY)
+      void load()
+      nameRef.current?.focus()
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) setErrors(err.fields)
+      toast.error(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const total = summary?.totalSubmitted ?? 0
+
+  return (
+    <div className="min-h-screen bg-mesh">
+      <header className="sticky top-0 z-20 border-b border-line/60 bg-bg/70 backdrop-blur-xl">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          <Logo />
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:block text-sm text-ink-2">{user?.displayName}</span>
+            <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={() => void logout()}>Sign out</Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-8 grid lg:grid-cols-[1fr_380px] gap-6">
+        <section className="space-y-6">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+              Hey {user?.displayName.split(' ')[0]} <span className="inline-block animate-[wave_2s_ease-in-out_infinite]">👋</span>
+            </h1>
+            <p className="text-ink-2 mt-1">Add the people who told you they'll vote for our candidate.</p>
+          </div>
+
+          <AnimatePresence mode="wait">
+            {cheer && (
+              <motion.div
+                key={cheer.id}
+                initial={{ opacity: 0, y: -10, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                className="relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/20 via-accent/10 to-series-1/15 p-4 flex items-start gap-3"
+              >
+                <div className="size-10 shrink-0 rounded-xl bg-accent/25 grid place-items-center">
+                  <Sparkles className="size-5 text-violet-200" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{cheer.text}</p>
+                  <p className="text-xs text-ink-2 mt-0.5">Saved. Ready for the next one!</p>
+                </div>
+                <button onClick={() => setCheer(null)} className="text-ink-3 hover:text-ink text-sm cursor-pointer" aria-label="Dismiss">✕</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-center gap-2 mb-5">
+              <UserPlus className="size-5 text-accent" />
+              <h2 className="font-semibold">New supporter</h2>
+            </div>
+            <form onSubmit={submit} className="space-y-4" noValidate>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Field label="Full name" htmlFor="v-name" error={errors.fullName}>
+                  <Input id="v-name" ref={nameRef} value={form.fullName} maxLength={160} invalid={!!errors.fullName}
+                    onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Jane Doe" />
+                </Field>
+                <Field label="Phone number" htmlFor="v-phone" error={errors.phone}>
+                  <Input id="v-phone" type="tel" value={form.phone} maxLength={32} invalid={!!errors.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+961 71 123 456" />
+                </Field>
+                <Field label="Year of study" htmlFor="v-year">
+                  <Select id="v-year" value={form.yearOfStudy} onChange={(e) => setForm({ ...form, yearOfStudy: e.target.value as Year })}>
+                    {YEARS.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}
+                  </Select>
+                </Field>
+                <Field label="Major" htmlFor="v-major">
+                  <Select id="v-major" value={form.major} onChange={(e) => setForm({ ...form, major: e.target.value as Major })}>
+                    {MAJORS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                  </Select>
+                </Field>
+              </div>
+              <Field label="Comment (optional)" htmlFor="v-comment" hint={`${form.comment.length}/2000`} error={errors.comment}>
+                <Textarea id="v-comment" value={form.comment} maxLength={2000}
+                  onChange={(e) => setForm({ ...form, comment: e.target.value })}
+                  placeholder="Anything worth knowing: how sure they are, when to follow up, etc." />
+              </Field>
+              <div className="flex justify-end">
+                <Button type="submit" size="lg" loading={saving} icon={<Send className="size-4" />} className="w-full sm:w-auto">
+                  Add supporter
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </section>
+
+        <aside className="space-y-6">
+          <Card className="p-5 relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 size-40 rounded-full bg-accent/15 blur-2xl" />
+            <p className="text-xs uppercase tracking-wide text-ink-3">Your contribution</p>
+            <div className="flex items-end gap-2 mt-2">
+              <motion.span key={total} initial={{ scale: 1.25, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }}
+                className="text-5xl font-semibold tabular-nums">{summary ? total : '–'}</motion.span>
+              <span className="text-ink-2 pb-1.5">supporters added</span>
+            </div>
+          </Card>
+
+          <Card className="p-0 overflow-hidden">
+            <div className="px-5 py-4 border-b border-line flex items-center gap-2">
+              <Users className="size-4 text-ink-3" />
+              <h3 className="font-medium text-sm">Recently added</h3>
+            </div>
+            {!summary ? (
+              <div className="py-10 grid place-items-center"><Spinner /></div>
+            ) : summary.recent.length === 0 ? (
+              <EmptyState icon={<UserPlus className="size-5" />} title="No one yet" text="Your first supporter will show up here." />
+            ) : (
+              <ul className="divide-y divide-line max-h-[520px] overflow-y-auto scrollbar-thin">
+                <AnimatePresence initial={false}>
+                  {summary.recent.map((v) => (
+                    <motion.li key={v.id} layout initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="px-5 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-sm truncate">{v.fullName}</p>
+                        <span className="text-[11px] text-ink-3 shrink-0">{timeAgo(v.createdAt)}</span>
+                      </div>
+                      <p className="text-xs text-ink-3 flex items-center gap-1 mt-0.5"><Phone className="size-3" />{v.phone}</p>
+                      <div className="flex gap-1.5 mt-1.5">
+                        {v.yearOfStudy !== 'UNKNOWN' && <Badge>{yearLabel(v.yearOfStudy)} year</Badge>}
+                        {v.major !== 'UNKNOWN' && <Badge tone="accent">{majorLabel(v.major)}</Badge>}
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </Card>
+        </aside>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,16 @@
+# dependencies & builds
+node_modules/
+frontend/dist/
+backend/target/
+*.log
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

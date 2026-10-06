@@ -1,0 +1,5 @@
+app:
+  jwt:
+    secret: dev-only-secret-change-me-dev-only-secret-change-me
+  cookie:
+    secure: false
