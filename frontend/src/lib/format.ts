@@ -17,3 +17,9 @@ export function timeAgo(iso: string | null): string {
 }
 
 export const fmtNum = (n: number) => n.toLocaleString()
+
+/** Arabic-Indic (٠-٩) and Persian (۰-۹) digits -> ASCII, matching the server's phone handling. */
+export const toAsciiDigits = (s: string) =>
+  s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+
+export const phoneDigits = (s: string) => toAsciiDigits(s).replace(/\D/g, '')

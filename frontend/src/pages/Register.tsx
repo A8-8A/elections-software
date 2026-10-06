@@ -5,6 +5,7 @@ import { MailCheck } from 'lucide-react'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button, Field, Input } from '../components/ui'
 import { api, ApiError, errorMessage } from '../lib/api'
+import { phoneDigits } from '../lib/format'
 
 type Form = { firstName: string; lastName: string; email: string; phone: string; password: string; confirm: string }
 
@@ -34,7 +35,7 @@ export default function Register() {
     if (!form.firstName.trim()) errs.firstName = 'Required'
     if (!form.lastName.trim()) errs.lastName = 'Required'
     if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = 'Enter a valid email'
-    if (form.phone.replace(/\D/g, '').length < 6) errs.phone = 'Enter a valid phone number'
+    if (phoneDigits(form.phone).length < 6) errs.phone = 'Enter a valid phone number'
     if (form.password.length < 8) errs.password = 'At least 8 characters'
     else if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) errs.password = 'Use letters and numbers'
     if (form.confirm !== form.password) errs.confirm = 'Passwords do not match'

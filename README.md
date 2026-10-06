@@ -97,7 +97,7 @@ Start the backend once so the tables exist. Then, in the Neon **SQL Editor**, ru
 
 ```sql
 INSERT INTO admins (email, password_hash, display_name)
-VALUES ('you@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 12)), 'Campaign Admin');
+VALUES ('you@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 10)), 'Campaign Admin');
 ```
 
 `crypt(..., gen_salt('bf'))` produces a bcrypt hash inside the database, so the plain password is never stored. Admins sign in at **`/admin/login`**.
@@ -137,6 +137,14 @@ Any host that runs a Dockerfile works: Render, Railway, Fly.io, Google Cloud Run
 The container listens on `$PORT` (default `8080`). The health check is at `/actuator/health`.
 
 > If you ever host the frontend separately (e.g. on Vercel), put both behind the same domain with a reverse proxy, e.g. `/api/*` → backend. Strict same-site cookies are not sent across different domains.
+
+### Capacity (load-tested)
+Measured on 1 CPU core with a 512 MB memory limit:
+- **60 promoters submitting simultaneously:** 1,200 entries in ~8 s, no errors, all counts exact.
+- **60 people signing in at the same moment:** the last one waits ~7 s. Password checks are deliberately CPU-heavy, so on Render's free tier (0.1 CPU) expect about a minute. Use Render **Starter or higher** on busy days.
+- **Everyone on one campus Wi-Fi** (one shared IP) can register and sign in; brute-force limits apply per account, not per network.
+- **Memory:** peak ~370 MB with 13k+ entries, 5,000-row imports and parallel Excel exports.
+- **Render free tier** also sleeps after 15 minutes without traffic; the first visit afterwards takes about a minute to load.
 
 ---
 

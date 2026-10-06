@@ -12,6 +12,7 @@ import com.elections.promoter.security.Role;
 import com.elections.promoter.user.User;
 import com.elections.promoter.user.UserRepository;
 import com.elections.promoter.user.UserStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -60,6 +61,9 @@ public class AuthService {
         if (!phones.isValid(req.phone())) {
             throw ApiException.badRequest("Enter a valid phone number");
         }
+        if (req.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw ApiException.badRequest("Password is too long");
+        }
         if (users.findByEmailIgnoreCase(email).isPresent() || admins.findByEmailIgnoreCase(email).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email already exists");
         }
@@ -67,9 +71,14 @@ public class AuthService {
         user.setFirstName(req.firstName().trim());
         user.setLastName(req.lastName().trim());
         user.setEmail(email);
-        user.setPhone(req.phone().trim());
+        user.setPhone(PhoneNormalizer.toAsciiDigits(req.phone()));
         user.setPasswordHash(encoder.encode(req.password()));
-        users.save(user);
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Two sign-ups with the same email at the same moment: the unique index rejects the second.
+            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email already exists");
+        }
         sendVerification(user);
     }
 
@@ -97,15 +106,18 @@ public class AuthService {
                 .ifPresent(this::sendVerification);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthPrincipal loginPromoter(String email, String password) {
         User user = users.findByEmailIgnoreCase(email.trim()).orElse(null);
         if (user == null) {
-            encoder.matches(password, dummyHash);
+            matches(password, dummyHash);
             throw invalidCredentials();
         }
-        if (!encoder.matches(password, user.getPasswordHash())) {
+        if (!matches(password, user.getPasswordHash())) {
             throw invalidCredentials();
+        }
+        if (needsRehash(user.getPasswordHash())) {
+            user.setPasswordHash(encoder.encode(password));
         }
         if (!user.isEmailVerified()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
@@ -121,15 +133,18 @@ public class AuthService {
         return new AuthPrincipal(user.getId(), Role.PROMOTER, user.getEmail(), user.getFullName());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthPrincipal loginAdmin(String email, String password) {
         Admin admin = admins.findByEmailIgnoreCase(email.trim()).orElse(null);
         if (admin == null) {
-            encoder.matches(password, dummyHash);
+            matches(password, dummyHash);
             throw invalidCredentials();
         }
-        if (!encoder.matches(password, admin.getPasswordHash())) {
+        if (!matches(password, admin.getPasswordHash())) {
             throw invalidCredentials();
+        }
+        if (needsRehash(admin.getPasswordHash())) {
+            admin.setPasswordHash(encoder.encode(password));
         }
         return new AuthPrincipal(admin.getId(), Role.ADMIN, admin.getEmail(),
                 admin.getDisplayName() != null ? admin.getDisplayName() : "Admin");
@@ -142,6 +157,23 @@ public class AuthService {
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         tokens.save(new VerificationToken(user, sha256(raw), Instant.now().plus(verificationTtl)));
         mail.sendVerification(user.getEmail(), user.getFirstName(), raw);
+    }
+
+    /** bcrypt only uses the first 72 bytes; longer inputs are rejected by the encoder, so treat them as wrong. */
+    private boolean matches(String password, String hash) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            return false;
+        }
+        return encoder.matches(password, hash);
+    }
+
+    /**
+     * Hashes made with a higher bcrypt cost than {@link com.elections.promoter.security.SecurityConfig#BCRYPT_COST}
+     * (e.g. admins created with gen_salt('bf', 12)) are re-hashed after a successful login so logins stay fast.
+     */
+    private static boolean needsRehash(String hash) {
+        return hash != null && hash.length() > 7 && hash.startsWith("$2")
+                && Integer.parseInt(hash.substring(4, 6)) > com.elections.promoter.security.SecurityConfig.BCRYPT_COST;
     }
 
     private static ApiException invalidCredentials() {

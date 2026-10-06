@@ -27,9 +27,15 @@ import java.util.Map;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /**
+     * bcrypt work factor. 10 is the OWASP minimum and ~4x cheaper than 12, which matters on small
+     * instances when many promoters sign in at once (each hash costs CPU time).
+     */
+    public static final int BCRYPT_COST = 10;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+        return new BCryptPasswordEncoder(BCRYPT_COST);
     }
 
     @Bean

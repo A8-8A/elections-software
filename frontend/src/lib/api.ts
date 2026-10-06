@@ -63,6 +63,8 @@ async function raw(path: string, opts: Options, retried = false): Promise<Respon
     } catch {
       /* not JSON */
     }
+    // Session expired or account revoked: let the app send the user back to the sign-in page.
+    if (res.status === 401 && data.code === 'UNAUTHENTICATED') window.dispatchEvent(new Event('session-expired'))
     throw new ApiError(res.status, data.code ?? 'ERROR', data.message ?? 'Something went wrong', data.fields)
   }
   return res

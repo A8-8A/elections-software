@@ -3,10 +3,10 @@
 -- The password is hashed with bcrypt by pgcrypto; the plain password is never stored.
 
 INSERT INTO admins (email, password_hash, display_name)
-VALUES ('admin@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 12)), 'Engineering Tarbawi Admin');
+VALUES ('admin@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 10)), 'Engineering Tarbawi Admin');
 
 -- Change an admin password:
--- UPDATE admins SET password_hash = crypt('New-Strong-Password-2', gen_salt('bf', 12)) WHERE lower(email) = 'admin@example.com';
+-- UPDATE admins SET password_hash = crypt('New-Strong-Password-2', gen_salt('bf', 10)) WHERE lower(email) = 'admin@example.com';
 
 -- Remove an admin:
 -- DELETE FROM admins WHERE lower(email) = 'admin@example.com';

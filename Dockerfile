@@ -22,5 +22,7 @@ WORKDIR /app
 COPY --from=api /app/target/promoter-platform-*.jar app.jar
 USER app
 EXPOSE 8080
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# Tuned for 512 MB instances (Render free/Starter), measured under load: ~200 MB is fixed JVM/library
+# overhead, so the heap gets ~45% (about 230 MB). If memory ever runs out, exit so Render restarts the app.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=45 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=48m -XX:MaxMetaspaceSize=128m -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

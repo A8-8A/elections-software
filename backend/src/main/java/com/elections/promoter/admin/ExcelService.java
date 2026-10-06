@@ -25,6 +25,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,56 +69,48 @@ public class ExcelService {
     public byte[] export(boolean includeDuplicates) {
         List<VoterView> all = analysis.analyzedVoters();
         List<LeaderboardEntry> board = VoterAnalysisService.leaderboard(all, users.findAll());
-        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        // Streaming workbook: only a window of rows is kept in memory, so large exports fit on small instances.
+        SXSSFWorkbook wb = new SXSSFWorkbook(200);
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle header = headerStyle(wb);
 
             Sheet votes = wb.createSheet("Votes");
             String[] cols = {"#", "Voter Name", "Phone", "Year of Study", "Major", "Comment", "Brought By",
                     "Promoter Email", "Promoter Phone", "Source", "Added At", "Status", "Original Promoter"};
-            writeHeader(votes, header, cols);
+            int[] widths = writeHeader(votes, header, cols);
             int r = 1;
             for (VoterView v : all) {
                 if (v.duplicate() && !includeDuplicates) {
                     continue;
                 }
-                Row row = votes.createRow(r);
-                int c = 0;
-                row.createCell(c++).setCellValue(r);
-                row.createCell(c++).setCellValue(v.fullName());
-                row.createCell(c++).setCellValue(v.phone());
-                row.createCell(c++).setCellValue(v.yearOfStudy().getLabel());
-                row.createCell(c++).setCellValue(v.major().getLabel());
-                row.createCell(c++).setCellValue(nz(v.comment()));
-                row.createCell(c++).setCellValue(v.promoterName());
-                row.createCell(c++).setCellValue(nz(v.promoterEmail()));
-                row.createCell(c++).setCellValue(nz(v.promoterPhone()));
-                row.createCell(c++).setCellValue(v.source().name());
-                row.createCell(c++).setCellValue(DATE_FMT.format(v.createdAt().atZone(VoterAnalysisService.ZONE)));
-                row.createCell(c++).setCellValue(v.duplicate() ? "Duplicate" : "Counted");
-                row.createCell(c).setCellValue(nz(v.originalPromoterName()));
+                writeRow(votes, r, widths, r, v.fullName(), v.phone(), v.yearOfStudy().getLabel(), v.major().getLabel(),
+                        nz(v.comment()), v.promoterName(), nz(v.promoterEmail()), nz(v.promoterPhone()),
+                        v.source().name(), DATE_FMT.format(v.createdAt().atZone(VoterAnalysisService.ZONE)),
+                        v.duplicate() ? "Duplicate" : "Counted", nz(v.originalPromoterName()));
                 r++;
             }
-            finish(votes, cols.length, r);
+            finish(votes, widths, r);
 
             Sheet lb = wb.createSheet("Leaderboard");
             String[] lbCols = {"Rank", "Promoter", "Email", "Counted Votes", "Duplicates", "Total Submitted"};
-            writeHeader(lb, header, lbCols);
+            int[] lbWidths = writeHeader(lb, header, lbCols);
             int lr = 1;
             for (LeaderboardEntry e : board) {
-                Row row = lb.createRow(lr++);
-                row.createCell(0).setCellValue(e.rank());
-                row.createCell(1).setCellValue(e.name());
-                row.createCell(2).setCellValue(nz(e.email()));
-                row.createCell(3).setCellValue(e.votes());
-                row.createCell(4).setCellValue(e.duplicates());
-                row.createCell(5).setCellValue(e.totalSubmitted());
+                writeRow(lb, lr++, lbWidths, e.rank(), e.name(), nz(e.email()), e.votes(), e.duplicates(), e.totalSubmitted());
             }
-            finish(lb, lbCols.length, lr);
+            finish(lb, lbWidths, lr);
 
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException("Could not build spreadsheet", e);
+        } finally {
+            wb.dispose();
+            try {
+                wb.close();
+            } catch (IOException ignored) {
+                // nothing left to release
+            }
         }
     }
 
@@ -125,14 +118,10 @@ public class ExcelService {
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet s = wb.createSheet("Votes");
             String[] cols = {"Voter Name", "Phone", "Year of Study", "Major", "Comment", "Brought By", "Promoter Email"};
-            writeHeader(s, headerStyle(wb), cols);
-            Row ex = s.createRow(1);
-            String[] sample = {"Jane Doe", "+961 71 123 456", "Second", "Computer", "Very supportive",
-                    "John Smith", "john@example.com"};
-            for (int i = 0; i < sample.length; i++) {
-                ex.createCell(i).setCellValue(sample[i]);
-            }
-            finish(s, cols.length, 2);
+            int[] widths = writeHeader(s, headerStyle(wb), cols);
+            writeRow(s, 1, widths, "Jane Doe", "+961 71 123 456", "Second", "Computer", "Very supportive",
+                    "John Smith", "john@example.com");
+            finish(s, widths, 2);
             wb.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -152,23 +141,40 @@ public class ExcelService {
         return style;
     }
 
-    private static void writeHeader(Sheet sheet, CellStyle style, String[] cols) {
+    /** Writes the header row and returns the per-column width tracker (in characters). */
+    private static int[] writeHeader(Sheet sheet, CellStyle style, String[] cols) {
         Row row = sheet.createRow(0);
+        int[] widths = new int[cols.length];
         for (int i = 0; i < cols.length; i++) {
             Cell cell = row.createCell(i);
             cell.setCellValue(cols[i]);
             cell.setCellStyle(style);
+            widths[i] = cols[i].length() + 2;
+        }
+        return widths;
+    }
+
+    private static void writeRow(Sheet sheet, int rowIndex, int[] widths, Object... values) {
+        Row row = sheet.createRow(rowIndex);
+        for (int i = 0; i < values.length; i++) {
+            Cell cell = row.createCell(i);
+            if (values[i] instanceof Number n) {
+                cell.setCellValue(n.doubleValue());
+            } else {
+                cell.setCellValue(String.valueOf(values[i]));
+            }
+            widths[i] = Math.max(widths[i], String.valueOf(values[i]).length());
         }
     }
 
-    private static void finish(Sheet sheet, int colCount, int rowCount) {
+    /** Column widths come from the tracked text lengths: autoSizeColumn is far too slow for large sheets. */
+    private static void finish(Sheet sheet, int[] widths, int rowCount) {
         sheet.createFreezePane(0, 1);
         if (rowCount > 1) {
-            sheet.setAutoFilter(new CellRangeAddress(0, rowCount - 1, 0, colCount - 1));
+            sheet.setAutoFilter(new CellRangeAddress(0, rowCount - 1, 0, widths.length - 1));
         }
-        for (int i = 0; i < colCount; i++) {
-            sheet.autoSizeColumn(i);
-            sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 512, 60 * 256));
+        for (int i = 0; i < widths.length; i++) {
+            sheet.setColumnWidth(i, Math.min(widths[i] + 3, 60) * 256);
         }
     }
 
@@ -236,7 +242,7 @@ public class ExcelService {
         for (int i = headerRowIdx + 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             String fullName = cell(row, cols.get(Col.NAME), fmt);
-            String phone = cell(row, cols.get(Col.PHONE), fmt);
+            String phone = PhoneNormalizer.toAsciiDigits(cell(row, cols.get(Col.PHONE), fmt));
             if (fullName.isEmpty() && phone.isEmpty()) {
                 continue; // blank line
             }

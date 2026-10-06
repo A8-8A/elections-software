@@ -27,8 +27,8 @@ public final class AuthDtos {
     ) {}
 
     public record LoginRequest(
-            @NotBlank(message = "Email is required") @Size(max = 255) String email,
-            @NotBlank(message = "Password is required") @Size(max = 128) String password
+            @NotBlank(message = "Email is required") @Size(max = 255, message = "Incorrect email or password") String email,
+            @NotBlank(message = "Password is required") @Size(max = 1000, message = "Incorrect email or password") String password
     ) {}
 
     public record VerifyEmailRequest(@NotBlank @Size(max = 200) String token) {}

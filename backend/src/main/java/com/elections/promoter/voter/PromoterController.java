@@ -61,7 +61,7 @@ public class PromoterController {
         }
         Voter voter = new Voter();
         voter.setFullName(req.fullName().trim());
-        voter.setPhone(req.phone().trim());
+        voter.setPhone(PhoneNormalizer.toAsciiDigits(req.phone()));
         voter.setPhoneNormalized(phones.normalize(req.phone()));
         voter.setYearOfStudy(req.yearOfStudy() == null ? YearOfStudy.UNKNOWN : req.yearOfStudy());
         voter.setMajor(req.major() == null ? Major.UNKNOWN : req.major());

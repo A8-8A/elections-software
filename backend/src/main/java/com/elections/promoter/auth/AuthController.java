@@ -53,7 +53,7 @@ public class AuthController {
 
     @PostMapping("/api/auth/register")
     public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest req, HttpServletRequest http) {
-        rateLimiter.check("register:" + http.getRemoteAddr(), 5, Duration.ofMinutes(15));
+        rateLimiter.check("register:" + http.getRemoteAddr(), 100, Duration.ofMinutes(15));
         authService.register(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(new MessageResponse(
                 "Account created! We sent a verification link to your email."));
@@ -61,14 +61,14 @@ public class AuthController {
 
     @PostMapping("/api/auth/verify-email")
     public MessageResponse verify(@Valid @RequestBody VerifyEmailRequest req, HttpServletRequest http) {
-        rateLimiter.check("verify:" + http.getRemoteAddr(), 20, Duration.ofMinutes(15));
+        rateLimiter.check("verify:" + http.getRemoteAddr(), 200, Duration.ofMinutes(15));
         authService.verifyEmail(req.token());
         return new MessageResponse("Email verified! An admin will now review your account.");
     }
 
     @PostMapping("/api/auth/resend-verification")
     public MessageResponse resend(@Valid @RequestBody ResendVerificationRequest req, HttpServletRequest http) {
-        rateLimiter.check("resend:" + http.getRemoteAddr(), 3, Duration.ofMinutes(15));
+        rateLimiter.check("resend:" + http.getRemoteAddr(), 50, Duration.ofMinutes(15));
         rateLimiter.check("resend-email:" + req.email().toLowerCase(Locale.ROOT), 3, Duration.ofHours(1));
         authService.resendVerification(req.email());
         return new MessageResponse("If that account exists and is not verified yet, a new link is on its way.");
@@ -97,7 +97,9 @@ public class AuthController {
     }
 
     private void limitLogin(String email, HttpServletRequest http) {
-        rateLimiter.check("login-ip:" + http.getRemoteAddr(), 20, Duration.ofMinutes(10));
+        // Per-IP limits are generous because a whole campus can share one public IP (university Wi-Fi);
+        // the per-account limit below is what stops password guessing.
+        rateLimiter.check("login-ip:" + http.getRemoteAddr(), 300, Duration.ofMinutes(10));
         rateLimiter.check("login-email:" + email.trim().toLowerCase(Locale.ROOT), 8, Duration.ofMinutes(10));
     }
 }

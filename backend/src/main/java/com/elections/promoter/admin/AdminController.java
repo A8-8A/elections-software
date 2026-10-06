@@ -121,7 +121,7 @@ public class AdminController {
             default -> Comparator.comparing(VoterView::createdAt).reversed();
         };
         List<VoterView> matched = analysis.analyzedVoters().stream().filter(filter).sorted(order).toList();
-        int from = Math.min(Math.max(page, 0) * pageSize, matched.size());
+        int from = (int) Math.min((long) Math.max(page, 0) * pageSize, matched.size());
         int to = Math.min(from + pageSize, matched.size());
         return new PageResponse<>(matched.subList(from, to), Math.max(page, 0), pageSize, matched.size());
     }

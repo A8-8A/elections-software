@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Copy, Phone, Search } from 'lucide-react'
 import { Badge, Card, EmptyState, Input, Spinner } from '../../components/ui'
-import { fmtDateTime } from '../../lib/format'
+import { fmtDateTime, phoneDigits } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import type { DuplicateGroup } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
@@ -14,7 +14,7 @@ export default function Duplicates() {
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
     if (!data || !needle) return data
-    const digits = needle.replace(/\D/g, '')
+    const digits = phoneDigits(needle)
     return data.filter((g) => (digits && g.phoneNormalized.includes(digits)) ||
       g.entries.some((e) => e.fullName.toLowerCase().includes(needle) || e.promoterName.toLowerCase().includes(needle)))
   }, [data, q])

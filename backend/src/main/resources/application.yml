@@ -1,6 +1,10 @@
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
+  tomcat:
+    threads:
+      # Requests are short (tens of ms), so 50 workers serve far more than 50 users; extra requests queue briefly.
+      max: ${TOMCAT_MAX_THREADS:50}
   error:
     include-message: never
     include-stacktrace: never
@@ -14,7 +18,7 @@ spring:
     username: ${DATABASE_USERNAME:postgres}
     password: ${DATABASE_PASSWORD:postgres}
     hikari:
-      maximum-pool-size: ${DB_POOL_SIZE:5}
+      maximum-pool-size: ${DB_POOL_SIZE:10}
   jpa:
     open-in-view: false
     hibernate:

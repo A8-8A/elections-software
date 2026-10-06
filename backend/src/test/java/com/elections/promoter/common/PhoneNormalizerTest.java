@@ -23,6 +23,15 @@ class PhoneNormalizerTest {
     }
 
     @Test
+    void arabicAndPersianDigitsAreTreatedLikeAscii() {
+        assertThat(PhoneNormalizer.toAsciiDigits("٠٣ ١٢٣ ٤٥٦")).isEqualTo("03 123 456");
+        assertThat(PhoneNormalizer.toAsciiDigits("۷۱۱۲۳۴۵۶")).isEqualTo("71123456");
+        assertThat(normalizer.normalize("٠٣ ١٢٣ ٤٥٦")).isEqualTo(normalizer.normalize("+961 3 123 456"));
+        assertThat(normalizer.isValid("٧١ ١٢٣ ٤٥٦")).isTrue();
+        assertThat(normalizer.isValid("٧١٢")).isFalse();
+    }
+
+    @Test
     void validation() {
         assertThat(normalizer.isValid("+961 71 123 456")).isTrue();
         assertThat(normalizer.isValid("(03) 123-456")).isTrue();

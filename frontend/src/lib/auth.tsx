@@ -32,6 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh()
   }, [refresh])
 
+  useEffect(() => {
+    const onExpired = () => setUser(null)
+    window.addEventListener('session-expired', onExpired)
+    return () => window.removeEventListener('session-expired', onExpired)
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await api('/api/auth/logout', { method: 'POST' })

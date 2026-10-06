@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Badge, Button, Card, EmptyState, Field, Input, Logo, Select, Spinner, Textarea } from '../components/ui'
 import { api, ApiError, errorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { timeAgo } from '../lib/format'
+import { phoneDigits, timeAgo } from '../lib/format'
 import { MAJORS, YEARS, majorLabel, yearLabel, type Major, type PromoterSummary, type Year } from '../lib/types'
 
 type Form = { fullName: string; phone: string; yearOfStudy: Year; major: Major; comment: string }
@@ -34,7 +34,7 @@ export default function PromoterHome() {
     e.preventDefault()
     const errs: Record<string, string> = {}
     if (!form.fullName.trim()) errs.fullName = 'Name is required'
-    if (form.phone.replace(/\D/g, '').length < 6) errs.phone = 'Enter a valid phone number'
+    if (phoneDigits(form.phone).length < 6) errs.phone = 'Enter a valid phone number'
     setErrors(errs)
     if (Object.keys(errs).length) return
     setSaving(true)
