@@ -20,7 +20,7 @@ export default function AdminLayout() {
     <div className="min-h-screen bg-mesh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="hidden lg:flex flex-col bg-ink text-white sticky top-0 h-screen p-4 relative overflow-hidden">
         <div className="absolute -bottom-24 -left-24 size-72 rounded-full bg-brand/20 blur-3xl pointer-events-none" />
-        <Logo variant="dark" subtitle className="px-2 py-2" />
+        <Logo variant="dark" className="block px-2 py-2" />
         <p className="px-2 mt-2 text-[11px] uppercase tracking-wider text-white/45 flex items-center gap-1.5"><BarChart3 className="size-3" />Admin console</p>
         <nav className="mt-6 space-y-1 flex-1 relative">
           {NAV.map((item) => (

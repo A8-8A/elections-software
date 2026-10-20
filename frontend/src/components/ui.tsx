@@ -109,18 +109,10 @@ export function EmptyState({ icon, title, text }: { icon: ReactNode; title: stri
   )
 }
 
-export function Logo({ className, variant = 'light', subtitle = false }: { className?: string; variant?: 'light' | 'dark'; subtitle?: boolean }) {
+export function Logo({ className, variant = 'light' }: { className?: string; variant?: 'light' | 'dark' }) {
   return (
-    <div className={clsx('flex items-center gap-2.5', className)}>
-      <img src="/brand/tarbawi-mark.png" alt="" className="size-9 shrink-0" />
-      <div className="leading-tight">
-        <span className={clsx('block font-semibold tracking-tight', variant === 'dark' ? 'text-white' : 'text-ink')}>Engineering Tarbawi</span>
-        {subtitle && (
-          <span dir="rtl" lang="ar" className={clsx('block text-[11px]', variant === 'dark' ? 'text-white/60' : 'text-ink-2')}>
-            التعبئة التربوية
-          </span>
-        )}
-      </div>
-    </div>
+    <span className={clsx('font-semibold tracking-tight', variant === 'dark' ? 'text-white' : 'text-ink', className)}>
+      Promoter Platform
+    </span>
   )
 }

@@ -62,7 +62,7 @@ export default function PromoterHome() {
       <header className="sticky top-0 z-20 border-b border-line bg-white/80 backdrop-blur-xl">
         <div className="h-1 bg-gradient-to-r from-brand via-brand-cyan to-brand" />
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Logo subtitle />
+          <Logo />
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-ink-2">{user?.displayName}</span>
             <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={() => void logout()}>Sign out</Button>
@@ -143,7 +143,7 @@ export default function PromoterHome() {
 
         <aside className="space-y-6">
           <Card className="p-5 relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 size-40 rounded-full bg-brand-cyan/25 blur-2xl" /><img src="/brand/tarbawi-mark.png" alt="" className="absolute right-4 bottom-4 size-14 opacity-20" />
+            <div className="absolute -top-10 -right-10 size-40 rounded-full bg-brand-cyan/25 blur-2xl" />
             <p className="text-xs uppercase tracking-wide text-ink-3">Your contribution</p>
             <div className="flex items-end gap-2 mt-2">
               <motion.span key={total} initial={{ scale: 1.25, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }}

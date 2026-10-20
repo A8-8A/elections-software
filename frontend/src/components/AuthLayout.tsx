@@ -7,14 +7,16 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
     <div className="min-h-screen bg-mesh grid lg:grid-cols-[1.05fr_1fr]">
       <div className="hidden lg:flex flex-col justify-between p-12 bg-white border-r border-line relative overflow-hidden">
         <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand via-brand-cyan to-brand" />
-        <Logo subtitle />
-        <div className="relative z-10 flex flex-col items-center text-center">
-          <img src="/brand/engineering-tarbawi.png" alt="Engineering Tarbawi" className="w-full max-w-md" />
-          <p className="mt-8 max-w-sm text-ink-2 leading-relaxed">
+        <Logo />
+        <div className="relative z-10 max-w-md">
+          <h2 className="text-4xl font-semibold tracking-tight leading-tight">
+            Every conversation <span className="text-accent">counts.</span>
+          </h2>
+          <p className="mt-4 text-ink-2 leading-relaxed">
             The private workspace for our promoter team. Log the supporters you reach, and watch the momentum build.
           </p>
         </div>
-        <p className="text-xs text-ink-3">For the Engineering Tarbawi promoter team.</p>
+        <p className="text-xs text-ink-3">For the campaign's promoter team.</p>
         <div className="absolute -bottom-40 -right-40 size-[30rem] rounded-full bg-brand/15 blur-3xl" />
       </div>
       <div className="flex flex-col items-center justify-center p-4 sm:p-8">
@@ -24,9 +26,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           transition={{ duration: 0.35, ease: 'easeOut' }}
           className="w-full max-w-md"
         >
-          <div className="lg:hidden mb-6 flex flex-col items-center">
-            <img src="/brand/engineering-tarbawi.png" alt="Engineering Tarbawi" className="w-56" />
-          </div>
+          <Logo className="lg:hidden mb-6 block text-center text-lg" />
           <div className="glass rounded-3xl p-6 sm:p-8 relative overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-cyan" />
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

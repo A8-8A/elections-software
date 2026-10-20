@@ -14,7 +14,7 @@ function Kpi({ label, value, icon, hint, accent, delay = 0 }: { label: string; v
   return (
     <motion.div className="h-full" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card className={`p-4 sm:p-5 h-full relative overflow-hidden ${accent ? 'border-brand/40 flex flex-col justify-center' : ''}`}>
-        {accent && <><div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-cyan" /><div className="absolute -bottom-16 -right-12 size-48 rounded-full bg-brand-cyan/25 blur-3xl" /><img src="/brand/tarbawi-mark.png" alt="" className="absolute right-5 bottom-5 size-20 opacity-15" /></>}
+        {accent && <><div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-cyan" /><div className="absolute -bottom-16 -right-12 size-48 rounded-full bg-brand-cyan/25 blur-3xl" /></>}
         <div className="flex items-center justify-between">
           <p className="text-xs uppercase tracking-wide text-ink-3">{label}</p>
           <span className="text-ink-3">{icon}</span>

@@ -1,4 +1,4 @@
-# Engineering Tarbawi: Election Promoter Platform
+# Election Promoter Platform
 
 A private website for an election campaign's promoter team.
 
