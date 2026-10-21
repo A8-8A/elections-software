@@ -48,6 +48,12 @@ export default function PromoterHome() {
       void load()
       nameRef.current?.focus()
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'ALREADY_APPROACHED') {
+        // Keep what they typed; show the reason right under the phone field.
+        setErrors({ phone: err.message })
+        toast.warning(err.message)
+        return
+      }
       if (err instanceof ApiError && err.fields) setErrors(err.fields)
       toast.error(errorMessage(err))
     } finally {

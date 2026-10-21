@@ -26,10 +26,10 @@ Admin accounts can't be created from the website. They are inserted directly int
 ### Duplicates
 Phone numbers are normalized before they're compared: spaces and symbols, a leading `00`/`+`, the country code (`961` by default) and leading zeros are all stripped. So `+961 3 123 456`, `00961-3-123456` and `03 123456` all count as the same person.
 
-- The **first** submission of a number is the counted vote.
-- Every later submission of the same number is a **duplicate**. It's saved, but it doesn't count toward that promoter on the leaderboard or in the statistics.
-- Promoters are **never told** that someone was already registered. Their form behaves normally.
-- Admins see all duplicates grouped together under **Duplicates**, with the name of each promoter who submitted that number and when.
+- **Each person can be added only once.** If a promoter enters a number that's already recorded (by anyone), it's refused with "This person was already approached", shown under the phone field.
+- The database enforces it too (a unique index), so two promoters adding the same person at the same moment can't both succeed.
+- Spreadsheet imports skip numbers that are already recorded or repeated in the file, and list each skipped row in the import report.
+- **Older duplicates:** entries recorded twice before this rule existed are kept and marked `legacy_duplicate` (migration V4). For those, the first submission is the counted vote, the later ones don't count on the leaderboard, and admins still see them under **Duplicates**.
 
 ### Admin dashboard
 - **Overview:** votes secured, today / last 7 days, active promoters, duplicates, a daily timeline, breakdowns by major and year, and the top promoters. It refreshes automatically every 30 s.

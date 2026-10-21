@@ -10,6 +10,7 @@ import com.elections.promoter.voter.VoterDtos.CreateVoterResponse;
 import com.elections.promoter.voter.VoterDtos.OwnVoter;
 import com.elections.promoter.voter.VoterDtos.PromoterSummary;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 
 /**
- * Promoter-facing endpoints. Submitting a number that already exists is accepted silently;
- * duplicates are only surfaced on the admin side.
+ * Promoter-facing endpoints. A phone number that was already recorded (by anyone) is refused.
  */
 @RestController
 @RequestMapping("/api/promoter")
@@ -59,17 +59,32 @@ public class PromoterController {
         if (!phones.isValid(req.phone())) {
             throw ApiException.badRequest("Enter a valid phone number");
         }
+        String phoneNormalized = phones.normalize(req.phone());
+        // Each person (phone number, in any format) can only be recorded once.
+        if (voters.existsByPhoneNormalized(phoneNormalized)) {
+            throw alreadyApproached();
+        }
         Voter voter = new Voter();
         voter.setFullName(req.fullName().trim());
         voter.setPhone(PhoneNormalizer.toAsciiDigits(req.phone()));
-        voter.setPhoneNormalized(phones.normalize(req.phone()));
+        voter.setPhoneNormalized(phoneNormalized);
         voter.setYearOfStudy(req.yearOfStudy() == null ? YearOfStudy.UNKNOWN : req.yearOfStudy());
         voter.setMajor(req.major() == null ? Major.UNKNOWN : req.major());
         String comment = req.comment() == null ? null : req.comment().trim();
         voter.setComment(comment == null || comment.isEmpty() ? null : comment);
         voter.setPromoter(users.getReferenceById(me.id()));
         voter.setSource(VoterSource.FORM);
-        voters.save(voter);
+        try {
+            voters.saveAndFlush(voter);
+        } catch (DataIntegrityViolationException e) {
+            // Two promoters added the same number at the same moment: the unique index rejects the second.
+            throw alreadyApproached();
+        }
         return new CreateVoterResponse(Encouragements.random(), voters.countByPromoterId(me.id()));
+    }
+
+    private static ApiException alreadyApproached() {
+        return new ApiException(HttpStatus.CONFLICT, "ALREADY_APPROACHED",
+                "This person was already approached. Each phone number can only be added once.");
     }
 }

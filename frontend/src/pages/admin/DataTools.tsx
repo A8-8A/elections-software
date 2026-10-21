@@ -88,7 +88,7 @@ export default function DataTools() {
           <h2 className="font-semibold mt-4">Import from Excel</h2>
           <p className="text-sm text-ink-2 mt-1">
             Needs at least <b>Name</b> and <b>Phone</b> columns. Optional: Year of Study, Major, Comment, Brought By, Promoter Email.
-            Rows are linked to a promoter by email (or exact name). Duplicate numbers are detected automatically.
+            Rows are linked to a promoter by email (or exact name). Numbers that are already recorded, or repeated in the file, are skipped.
           </p>
           <button type="button" onClick={() => void doExport('template')} className="text-sm text-accent hover:underline mt-2 cursor-pointer">
             {exporting === 'template' ? 'Downloading…' : 'Download template'}
@@ -121,7 +121,7 @@ export default function DataTools() {
               <p className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4 text-good" />Import finished</p>
               <div className="grid grid-cols-3 gap-2 mt-3 text-center">
                 <div><p className="text-xl font-semibold">{result.imported}</p><p className="text-[11px] text-ink-3">imported</p></div>
-                <div><p className="text-xl font-semibold">{result.duplicatesDetected}</p><p className="text-[11px] text-ink-3">duplicates found</p></div>
+                <div><p className="text-xl font-semibold">{result.duplicatesDetected}</p><p className="text-[11px] text-ink-3">already approached (skipped)</p></div>
                 <div><p className="text-xl font-semibold">{result.skipped}</p><p className="text-[11px] text-ink-3">skipped</p></div>
               </div>
               {result.errors.length > 0 && (

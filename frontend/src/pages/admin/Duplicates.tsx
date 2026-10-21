@@ -25,7 +25,7 @@ export default function Duplicates() {
     <>
       <PageHeader
         title="Duplicates"
-        subtitle="Entries sharing the same phone number. Only the first submission counts; later ones are excluded from the leaderboard."
+        subtitle="Numbers recorded more than once before duplicates were blocked. New duplicates are refused; for these older ones only the first submission counts."
       />
       {data && data.length > 0 && (
         <div className="grid grid-cols-2 gap-3 mb-4 max-w-md">

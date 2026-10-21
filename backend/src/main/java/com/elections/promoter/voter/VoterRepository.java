@@ -13,4 +13,6 @@ public interface VoterRepository extends JpaRepository<Voter, Long> {
     List<Voter> findTop20ByPromoterIdOrderByCreatedAtDesc(Long promoterId);
 
     long countByPromoterId(Long promoterId);
+
+    boolean existsByPhoneNormalized(String phoneNormalized);
 }

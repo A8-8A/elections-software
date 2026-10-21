@@ -27,6 +27,8 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -277,12 +279,21 @@ public class ExcelService {
             if (promoter == null && !promoterName.isEmpty()) {
                 v.setPromoterLabel(truncate(promoterName, 160));
             }
+            // Each person can only be recorded once: skip numbers already in the database or earlier in this file.
             if (!knownPhones.add(v.getPhoneNormalized())) {
                 dupes++;
+                addError(errors, excelRow, "Already approached: " + phone + " is already recorded");
+                continue;
             }
             toSave.add(v);
         }
-        voters.saveAll(toSave);
+        try {
+            voters.saveAllAndFlush(toSave);
+        } catch (DataIntegrityViolationException e) {
+            // A promoter added one of these numbers while the file was being imported; nothing was saved.
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_APPROACHED",
+                    "Some of these people were just added by a promoter. Nothing was imported; please upload the file again.");
+        }
         return new ImportResult(toSave.size(), skipped, dupes, errors);
     }
 
