@@ -11,10 +11,12 @@ import PromoterHome from './pages/PromoterHome'
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 const Overview = lazy(() => import('./pages/admin/Overview'))
 const Votes = lazy(() => import('./pages/admin/Votes'))
-const Duplicates = lazy(() => import('./pages/admin/Duplicates'))
 const Leaderboard = lazy(() => import('./pages/admin/Leaderboard'))
 const Promoters = lazy(() => import('./pages/admin/Promoters'))
 const DataTools = lazy(() => import('./pages/admin/DataTools'))
+const Sponsors = lazy(() => import('./pages/admin/Sponsors'))
+const Equipment = lazy(() => import('./pages/admin/Equipment'))
+const Expenses = lazy(() => import('./pages/admin/Expenses'))
 
 const Loading = () => <div className="py-32 grid place-items-center"><Spinner className="size-8" /></div>
 const L = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading />}>{children}</Suspense>
@@ -38,9 +40,11 @@ export default function App() {
       <Route path="/admin" element={<RequireRole role="ADMIN"><L><AdminLayout /></L></RequireRole>}>
         <Route index element={<L><Overview /></L>} />
         <Route path="votes" element={<L><Votes /></L>} />
-        <Route path="duplicates" element={<L><Duplicates /></L>} />
         <Route path="leaderboard" element={<L><Leaderboard /></L>} />
         <Route path="promoters" element={<L><Promoters /></L>} />
+        <Route path="sponsors" element={<L><Sponsors /></L>} />
+        <Route path="equipment" element={<L><Equipment /></L>} />
+        <Route path="expenses" element={<L><Expenses /></L>} />
         <Route path="data" element={<L><DataTools /></L>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

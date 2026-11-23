@@ -9,18 +9,18 @@ import type { ImportResult } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
 
 export default function DataTools() {
-  const [exporting, setExporting] = useState<'counted' | 'all' | 'template' | null>(null)
+  const [exporting, setExporting] = useState<'export' | 'template' | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  async function doExport(kind: 'counted' | 'all' | 'template') {
+  async function doExport(kind: 'export' | 'template') {
     setExporting(kind)
     try {
       if (kind === 'template') await download('/api/admin/import/template', 'votes-import-template.xlsx')
-      else await download(`/api/admin/export?includeDuplicates=${kind === 'all'}`, 'votes.xlsx')
+      else await download('/api/admin/export', 'votes.xlsx')
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -58,7 +58,7 @@ export default function DataTools() {
       setResult(res)
       setFile(null)
       if (inputRef.current) inputRef.current.value = ''
-      toast.success(`Imported ${res.imported} entr${res.imported === 1 ? 'y' : 'ies'}`)
+      toast.success(`Imported ${res.imported} voter${res.imported === 1 ? '' : 's'}`)
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -68,18 +68,17 @@ export default function DataTools() {
 
   return (
     <>
-      <PageHeader title="Import & Export" subtitle="Download the voter list as an Excel spreadsheet, or upload a spreadsheet to add entries in bulk." />
+      <PageHeader title="Import & Export" subtitle="Download the voter list as an Excel spreadsheet, or upload a spreadsheet to add voters in bulk." />
       <div className="grid lg:grid-cols-2 gap-4">
         <Card className="p-5 sm:p-6">
           <div className="size-11 rounded-xl bg-series-1/15 text-accent grid place-items-center"><Download className="size-5" /></div>
           <h2 className="font-semibold mt-4">Export to Excel</h2>
           <p className="text-sm text-ink-2 mt-1">
-            One row per voter: name, phone, year, major, comment, and the promoter who brought them (name, email, phone).
-            A second sheet contains the leaderboard.
+            One row per voter: name, phone, year, major, the promoter who brought them (name, email, phone) and their
+            current status. Further sheets list every follow-up and the leaderboard.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 mt-5">
-            <Button loading={exporting === 'counted'} icon={<FileSpreadsheet className="size-4" />} onClick={() => void doExport('counted')}>Counted votes only</Button>
-            <Button variant="secondary" loading={exporting === 'all'} onClick={() => void doExport('all')}>Include duplicates</Button>
+            <Button loading={exporting === 'export'} icon={<FileSpreadsheet className="size-4" />} onClick={() => void doExport('export')}>Download spreadsheet</Button>
           </div>
         </Card>
 
@@ -88,7 +87,9 @@ export default function DataTools() {
           <h2 className="font-semibold mt-4">Import from Excel</h2>
           <p className="text-sm text-ink-2 mt-1">
             Needs at least <b>Name</b> and <b>Phone</b> columns. Optional: Year of Study, Major, Comment, Brought By, Promoter Email.
-            Rows are linked to a promoter by email (or exact name). Numbers that are already recorded, or repeated in the file, are skipped.
+            Every voter must be brought by a promoter, so each row needs a Promoter Email or a Brought By that exactly matches a
+            promoter's full name; other rows are skipped. Numbers already recorded, or repeated in the file, are skipped too.
+            A Comment becomes the voter's first follow-up.
           </p>
           <button type="button" onClick={() => void doExport('template')} className="text-sm text-accent hover:underline mt-2 cursor-pointer">
             {exporting === 'template' ? 'Downloading…' : 'Download template'}

@@ -1,6 +1,6 @@
 package com.elections.promoter.voter;
 
-import com.elections.promoter.user.User;
+import com.elections.promoter.account.Promoter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,13 +15,14 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** A person a promoter secured a vote from. */
+/** VOTER: a person who said they'll vote for the candidate. One record per phone number, brought by one promoter. */
 @Entity
 @Table(name = "voters")
 public class Voter {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "voter_id")
     private Long id;
 
     @Column(nullable = false)
@@ -37,18 +38,12 @@ public class Voter {
     @Column(nullable = false)
     private YearOfStudy yearOfStudy = YearOfStudy.UNKNOWN;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Major major = Major.UNKNOWN;
+    /** Whatever the promoter typed (trimmed); null when left empty. */
+    private String major;
 
-    private String comment;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "promoter_id")
-    private User promoter;
-
-    /** Free-text promoter name for imported rows that do not match an account. */
-    private String promoterLabel;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "promoter_id", nullable = false)
+    private Promoter promoter;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -56,13 +51,6 @@ public class Voter {
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
-
-    public String getPromoterDisplayName() {
-        if (promoter != null) {
-            return promoter.getFullName();
-        }
-        return promoterLabel != null && !promoterLabel.isBlank() ? promoterLabel : "Imported";
-    }
 
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
@@ -73,14 +61,10 @@ public class Voter {
     public void setPhoneNormalized(String phoneNormalized) { this.phoneNormalized = phoneNormalized; }
     public YearOfStudy getYearOfStudy() { return yearOfStudy; }
     public void setYearOfStudy(YearOfStudy yearOfStudy) { this.yearOfStudy = yearOfStudy; }
-    public Major getMajor() { return major; }
-    public void setMajor(Major major) { this.major = major; }
-    public String getComment() { return comment; }
-    public void setComment(String comment) { this.comment = comment; }
-    public User getPromoter() { return promoter; }
-    public void setPromoter(User promoter) { this.promoter = promoter; }
-    public String getPromoterLabel() { return promoterLabel; }
-    public void setPromoterLabel(String promoterLabel) { this.promoterLabel = promoterLabel; }
+    public String getMajor() { return major; }
+    public void setMajor(String major) { this.major = Majors.clean(major); }
+    public Promoter getPromoter() { return promoter; }
+    public void setPromoter(Promoter promoter) { this.promoter = promoter; }
     public VoterSource getSource() { return source; }
     public void setSource(VoterSource source) { this.source = source; }
     public Instant getCreatedAt() { return createdAt; }

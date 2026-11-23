@@ -26,7 +26,7 @@ export default function Leaderboard() {
 
   return (
     <>
-      <PageHeader title="Leaderboard" subtitle="Ranked by counted votes. Duplicate submissions are not counted toward a promoter." />
+      <PageHeader title="Leaderboard" subtitle="Ranked by voters brought. Confirmed = the latest follow-up says they will vote." />
       {data.length === 0 ? (
         <Card><EmptyState icon={<Trophy className="size-5" />} title="No promoters yet" /></Card>
       ) : (
@@ -40,7 +40,7 @@ export default function Leaderboard() {
                   <p className={`text-xs mt-2 font-semibold ${style.text}`}>#{e.rank}</p>
                   <p className="font-semibold mt-1 truncate">{e.name}</p>
                   <p className="text-4xl font-semibold mt-2 tabular-nums">{e.votes}</p>
-                  <p className="text-xs text-ink-3">counted votes</p>
+                  <p className="text-xs text-ink-3">voters · {e.confirmed} confirmed</p>
                 </Card>
               </motion.div>
             ))}
@@ -54,8 +54,10 @@ export default function Leaderboard() {
                     <th className="px-4 py-3 font-medium w-14">Rank</th>
                     <th className="px-4 py-3 font-medium">Promoter</th>
                     <th className="px-4 py-3 font-medium w-[35%] hidden md:table-cell">Progress</th>
-                    <th className="px-4 py-3 font-medium text-right">Counted</th>
-                    <th className="px-4 py-3 font-medium text-right">Duplicates</th>
+                    <th className="px-4 py-3 font-medium text-right">Voters</th>
+                    <th className="px-4 py-3 font-medium text-right">Confirmed</th>
+                    <th className="px-4 py-3 font-medium text-right hidden sm:table-cell">Followed up</th>
+                    <th className="px-4 py-3 font-medium text-right hidden sm:table-cell">Declined</th>
                     <th className="px-4 py-3 font-medium text-right hidden sm:table-cell">Last active</th>
                   </tr>
                 </thead>
@@ -74,8 +76,12 @@ export default function Leaderboard() {
                       </td>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums">{e.votes}</td>
                       <td className="px-4 py-3 text-right tabular-nums">
-                        {e.duplicates > 0
-                          ? <Link to={`/admin/votes?promoterId=${e.promoterId}&status=duplicate`} className="text-amber-700 hover:underline">{e.duplicates}</Link>
+                        <Link to={`/admin/votes?promoterId=${e.promoterId}&outcome=CONFIRMED`} className="text-green-700 hover:underline">{e.confirmed}</Link>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-ink-2 hidden sm:table-cell">{e.followedUp}</td>
+                      <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">
+                        {e.declined > 0
+                          ? <Link to={`/admin/votes?promoterId=${e.promoterId}&outcome=DECLINED`} className="text-red-700 hover:underline">{e.declined}</Link>
                           : <span className="text-ink-3">0</span>}
                       </td>
                       <td className="px-4 py-3 text-right text-ink-3 text-xs hidden sm:table-cell">{timeAgo(e.lastActivity)}</td>

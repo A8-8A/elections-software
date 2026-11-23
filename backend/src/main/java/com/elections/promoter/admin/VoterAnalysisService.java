@@ -1,15 +1,16 @@
 package com.elections.promoter.admin;
 
+import com.elections.promoter.account.Promoter;
+import com.elections.promoter.account.PromoterRepository;
 import com.elections.promoter.admin.AdminDtos.Count;
 import com.elections.promoter.admin.AdminDtos.DayCount;
-import com.elections.promoter.admin.AdminDtos.DuplicateGroup;
 import com.elections.promoter.admin.AdminDtos.LeaderboardEntry;
 import com.elections.promoter.admin.AdminDtos.Stats;
 import com.elections.promoter.admin.AdminDtos.VoterView;
-import com.elections.promoter.user.User;
-import com.elections.promoter.user.UserRepository;
-import com.elections.promoter.user.UserStatus;
-import com.elections.promoter.voter.Major;
+import com.elections.promoter.voter.FollowUpRepository;
+import com.elections.promoter.voter.FollowUpSummary;
+import com.elections.promoter.voter.Majors;
+import com.elections.promoter.voter.Outcome;
 import com.elections.promoter.voter.Voter;
 import com.elections.promoter.voter.VoterRepository;
 import com.elections.promoter.voter.YearOfStudy;
@@ -28,95 +29,66 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Computes duplicates, the leaderboard and statistics.
- *
- * Duplicate rule: entries are grouped by normalized phone number. The earliest entry in a group is the
- * counted vote; every later entry is a duplicate. Duplicates are not counted towards their promoter
- * on the leaderboard.
+ * Leaderboard and statistics. There are no duplicates any more (one record per phone number), so every voter
+ * counts for the promoter who brought them. A voter's current status is the outcome of their latest follow-up.
  */
 @Service
 public class VoterAnalysisService {
 
     static final ZoneId ZONE = ZoneId.systemDefault();
+    public static final String NOT_FOLLOWED_UP = "NONE";
 
     private final VoterRepository voterRepository;
-    private final UserRepository userRepository;
+    private final FollowUpRepository followUpRepository;
+    private final PromoterRepository promoterRepository;
 
-    public VoterAnalysisService(VoterRepository voterRepository, UserRepository userRepository) {
+    public VoterAnalysisService(VoterRepository voterRepository, FollowUpRepository followUpRepository,
+                                PromoterRepository promoterRepository) {
         this.voterRepository = voterRepository;
-        this.userRepository = userRepository;
+        this.followUpRepository = followUpRepository;
+        this.promoterRepository = promoterRepository;
     }
 
-    /** All entries, oldest first, annotated with duplicate information. */
+    /** All voters, oldest first, with their promoter and follow-up summary. */
     @Transactional(readOnly = true)
-    public List<VoterView> analyzedVoters() {
-        return analyze(voterRepository.findAllWithPromoterOrdered());
+    public List<VoterView> voterViews() {
+        return views(voterRepository.findAllWithPromoterOrdered(), FollowUpSummary.byVoter(followUpRepository.findAllRows()));
     }
 
-    public static List<VoterView> analyze(List<Voter> orderedOldestFirst) {
-        Map<String, Voter> originals = new HashMap<>();
-        Map<String, Integer> groupSizes = new HashMap<>();
-        for (Voter v : orderedOldestFirst) {
-            originals.putIfAbsent(v.getPhoneNormalized(), v);
-            groupSizes.merge(v.getPhoneNormalized(), 1, Integer::sum);
-        }
-        List<VoterView> result = new ArrayList<>(orderedOldestFirst.size());
-        for (Voter v : orderedOldestFirst) {
-            Voter original = originals.get(v.getPhoneNormalized());
-            boolean duplicate = original != v;
-            User p = v.getPromoter();
-            result.add(new VoterView(
-                    v.getId(), v.getFullName(), v.getPhone(), v.getPhoneNormalized(), v.getYearOfStudy(),
-                    v.getMajor(), v.getComment(),
-                    p == null ? null : p.getId(), v.getPromoterDisplayName(),
-                    p == null ? null : p.getEmail(), p == null ? null : p.getPhone(),
-                    v.getSource(), v.getCreatedAt(), duplicate,
-                    duplicate ? original.getId() : null,
-                    duplicate ? original.getPromoterDisplayName() : null,
-                    groupSizes.get(v.getPhoneNormalized())));
+    public static List<VoterView> views(List<Voter> voters, Map<Long, FollowUpSummary> summaries) {
+        List<VoterView> result = new ArrayList<>(voters.size());
+        for (Voter v : voters) {
+            Promoter p = v.getPromoter();
+            FollowUpSummary s = summaries.getOrDefault(v.getId(), FollowUpSummary.NONE);
+            result.add(new VoterView(v.getId(), v.getFullName(), v.getPhone(), v.getPhoneNormalized(),
+                    v.getYearOfStudy(), v.getMajor(), p.getId(), p.getFullName(), p.getEmail(), p.getPhone(),
+                    v.getSource(), v.getCreatedAt(), s.count(), s.latestOutcome(), s.latestAt(), s.latestNote(),
+                    s.allNotes()));
         }
         return result;
     }
 
     @Transactional(readOnly = true)
-    public List<DuplicateGroup> duplicateGroups() {
-        return duplicateGroups(analyzedVoters());
-    }
-
-    static List<DuplicateGroup> duplicateGroups(List<VoterView> views) {
-        Map<String, List<VoterView>> groups = new LinkedHashMap<>();
-        for (VoterView v : views) {
-            if (v.duplicateGroupSize() > 1) {
-                groups.computeIfAbsent(v.phoneNormalized(), k -> new ArrayList<>()).add(v);
-            }
-        }
-        return groups.entrySet().stream()
-                .map(e -> new DuplicateGroup(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparing((DuplicateGroup g) ->
-                        g.entries().get(g.entries().size() - 1).createdAt()).reversed())
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
     public List<LeaderboardEntry> leaderboard() {
-        return leaderboard(analyzedVoters(), userRepository.findAll());
+        return leaderboard(voterViews(), promoterRepository.findAllWithAccount());
     }
 
-    static List<LeaderboardEntry> leaderboard(List<VoterView> views, List<User> users) {
+    /** Ranked by voters brought; ties share a rank and are ordered by who reached the count first. */
+    public static List<LeaderboardEntry> leaderboard(List<VoterView> views, List<Promoter> promoters) {
         record Acc(Long id, String name, String email, long[] counts, Instant[] last) {}
         Map<Long, Acc> byPromoter = new LinkedHashMap<>();
-        for (User u : users) {
-            if (u.getStatus() == UserStatus.APPROVED) {
-                byPromoter.put(u.getId(), new Acc(u.getId(), u.getFullName(), u.getEmail(), new long[2], new Instant[1]));
+        for (Promoter p : promoters) {
+            if (p.isActive()) {
+                byPromoter.put(p.getId(), new Acc(p.getId(), p.getFullName(), p.getEmail(), new long[4], new Instant[1]));
             }
         }
         for (VoterView v : views) {
-            if (v.promoterId() == null) {
-                continue;
-            }
             Acc acc = byPromoter.computeIfAbsent(v.promoterId(),
-                    id -> new Acc(id, v.promoterName(), v.promoterEmail(), new long[2], new Instant[1]));
-            acc.counts()[v.duplicate() ? 1 : 0]++;
+                    id -> new Acc(id, v.promoterName(), v.promoterEmail(), new long[4], new Instant[1]));
+            acc.counts()[0]++;
+            if (v.latestOutcome() == Outcome.CONFIRMED) acc.counts()[1]++;
+            if (v.followUpCount() > 0) acc.counts()[2]++;
+            if (v.latestOutcome() == Outcome.DECLINED) acc.counts()[3]++;
             if (acc.last()[0] == null || v.createdAt().isAfter(acc.last()[0])) {
                 acc.last()[0] = v.createdAt();
             }
@@ -136,62 +108,94 @@ public class VoterAnalysisService {
                 previous = a.counts()[0];
             }
             result.add(new LeaderboardEntry(rank, a.id(), a.name(), a.email(), a.counts()[0], a.counts()[1],
-                    a.counts()[0] + a.counts()[1], a.last()[0]));
+                    a.counts()[2], a.counts()[3], a.last()[0]));
         }
         return result;
     }
 
     @Transactional(readOnly = true)
     public Stats stats() {
-        List<VoterView> views = analyzedVoters();
-        List<User> users = userRepository.findAll();
-        List<LeaderboardEntry> board = leaderboard(views, users);
+        List<VoterView> views = voterViews();
+        List<Promoter> promoters = promoterRepository.findAllWithAccount();
+        List<LeaderboardEntry> board = leaderboard(views, promoters);
 
-        long unique = views.stream().filter(v -> !v.duplicate()).count();
-        long duplicateGroups = views.stream().filter(v -> v.duplicate() && v.duplicateGroupSize() > 1)
-                .map(VoterView::phoneNormalized).distinct().count();
         LocalDate today = LocalDate.now(ZONE);
         Instant startOfToday = today.atStartOfDay(ZONE).toInstant();
         Instant sevenDaysAgo = today.minusDays(6).atStartOfDay(ZONE).toInstant();
 
         Map<YearOfStudy, Long> byYear = new LinkedHashMap<>();
         for (YearOfStudy y : YearOfStudy.values()) byYear.put(y, 0L);
-        Map<Major, Long> byMajor = new LinkedHashMap<>();
-        for (Major m : Major.values()) byMajor.put(m, 0L);
+        Map<String, Long> outcomes = new LinkedHashMap<>();
+        for (Outcome o : Outcome.values()) outcomes.put(o.name(), 0L);
+        outcomes.put(NOT_FOLLOWED_UP, 0L);
 
-        long today_ = 0, week = 0, withComments = 0;
+        long votesToday = 0, week = 0, withNotes = 0, followedUp = 0;
         for (VoterView v : views) {
-            if (v.comment() != null && !v.comment().isBlank()) withComments++;
-            if (v.duplicate()) continue;
+            if (v.allNotes() != null && !v.allNotes().isBlank()) withNotes++;
+            if (v.followUpCount() > 0) followedUp++;
             byYear.merge(v.yearOfStudy(), 1L, Long::sum);
-            byMajor.merge(v.major(), 1L, Long::sum);
-            if (!v.createdAt().isBefore(startOfToday)) today_++;
+            outcomes.merge(v.latestOutcome() == null ? NOT_FOLLOWED_UP : v.latestOutcome().name(), 1L, Long::sum);
+            if (!v.createdAt().isBefore(startOfToday)) votesToday++;
             if (!v.createdAt().isBefore(sevenDaysAgo)) week++;
         }
 
         return new Stats(
-                unique,
                 views.size(),
-                views.size() - unique,
-                duplicateGroups,
-                today_,
+                votesToday,
                 week,
-                withComments,
-                users.stream().filter(u -> u.getStatus() == UserStatus.APPROVED).count(),
-                board.stream().filter(e -> e.totalSubmitted() > 0).count(),
+                withNotes,
+                followedUp,
+                promoters.stream().filter(Promoter::isActive).count(),
+                promoters.stream().filter(Promoter::isActive).map(Promoter::getId)
+                        .filter(id -> board.stream().anyMatch(e -> e.promoterId().equals(id) && e.votes() > 0)).count(),
                 byYear.entrySet().stream().map(e -> new Count(e.getKey().name(), e.getKey().getLabel(), e.getValue())).toList(),
-                byMajor.entrySet().stream().map(e -> new Count(e.getKey().name(), e.getKey().getLabel(), e.getValue())).toList(),
-                timeline(views),
+                byMajor(views),
+                outcomes.entrySet().stream().map(e -> new Count(e.getKey(), outcomeLabel(e.getKey()), e.getValue())).toList(),
+                timeline(views, followUpRepository.findAllRows()),
                 board.stream().limit(5).toList());
     }
 
-    /** Daily counts from the first entry (at most the last 60 days) until today. */
-    static List<DayCount> timeline(List<VoterView> views) {
-        LocalDate today = LocalDate.now(ZONE);
-        if (views.isEmpty()) {
-            return List.of(new DayCount(today, 0, 0));
+    public static String outcomeLabel(String key) {
+        return switch (key) {
+            case "CONFIRMED" -> "Confirmed";
+            case "UNDECIDED" -> "Undecided";
+            case "DECLINED" -> "Declined";
+            case "NO_ANSWER" -> "No answer";
+            default -> "Not followed up";
+        };
+    }
+
+    /**
+     * Majors are free text, so spellings that differ only in case or spacing are grouped; each group is labelled
+     * with its most common spelling. Sorted by count, with "Unknown" (left empty) last.
+     */
+    static List<Count> byMajor(List<VoterView> views) {
+        Map<String, Long> counts = new HashMap<>();
+        Map<String, Map<String, Long>> spellings = new HashMap<>();
+        for (VoterView v : views) {
+            String key = Majors.key(v.major());
+            counts.merge(key, 1L, Long::sum);
+            if (!key.isEmpty()) {
+                spellings.computeIfAbsent(key, k -> new HashMap<>()).merge(Majors.clean(v.major()), 1L, Long::sum);
+            }
         }
-        LocalDate first = views.get(0).createdAt().atZone(ZONE).toLocalDate();
+        return counts.entrySet().stream()
+                .sorted(Comparator.comparing((Map.Entry<String, Long> e) -> e.getKey().isEmpty())
+                        .thenComparing(Map.Entry.<String, Long>comparingByValue().reversed())
+                        .thenComparing(Map.Entry::getKey))
+                .map(e -> new Count(e.getKey().isEmpty() ? "unknown" : e.getKey(),
+                        e.getKey().isEmpty() ? Majors.UNKNOWN_LABEL : spellings.get(e.getKey()).entrySet().stream()
+                                .max(Map.Entry.<String, Long>comparingByValue().thenComparing(Map.Entry::getKey,
+                                        Comparator.reverseOrder()))
+                                .map(Map.Entry::getKey).orElse(e.getKey()),
+                        e.getValue()))
+                .toList();
+    }
+
+    /** Daily voters added and follow-ups made, from the first voter (at most the last 60 days) until today. */
+    static List<DayCount> timeline(List<VoterView> views, List<FollowUpRepository.Row> followUps) {
+        LocalDate today = LocalDate.now(ZONE);
+        LocalDate first = views.isEmpty() ? today : views.get(0).createdAt().atZone(ZONE).toLocalDate();
         LocalDate start = first.isBefore(today.minusDays(59)) ? today.minusDays(59) : first;
         if (ChronoUnit.DAYS.between(start, today) < 6) {
             start = today.minusDays(6);
@@ -202,9 +206,11 @@ public class VoterAnalysisService {
         }
         for (VoterView v : views) {
             long[] c = days.get(v.createdAt().atZone(ZONE).toLocalDate());
-            if (c != null) {
-                c[v.duplicate() ? 1 : 0]++;
-            }
+            if (c != null) c[0]++;
+        }
+        for (FollowUpRepository.Row f : followUps) {
+            long[] c = days.get(f.date().atZone(ZONE).toLocalDate());
+            if (c != null) c[1]++;
         }
         return days.entrySet().stream().map(e -> new DayCount(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }

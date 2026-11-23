@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { LogOut, Phone, Send, Sparkles, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, LogOut, MessageSquarePlus, Package, Phone, Send, Sparkles, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Button, Card, EmptyState, Field, Input, Logo, Select, Spinner, Textarea } from '../components/ui'
 import { api, ApiError, errorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { phoneDigits, timeAgo } from '../lib/format'
-import { MAJORS, YEARS, majorLabel, yearLabel, type Major, type PromoterSummary, type Year } from '../lib/types'
+import { fmtDateTime, phoneDigits, timeAgo } from '../lib/format'
+import { MAJOR_SUGGESTIONS, YEARS, yearLabel, type OwnVoter, type PromoterSummary, type Year } from '../lib/types'
+import { Drawer } from '../components/Drawer'
+import { FollowUpPanel, OutcomeBadge } from '../components/FollowUps'
 
-type Form = { fullName: string; phone: string; yearOfStudy: Year; major: Major; comment: string }
-const EMPTY: Form = { fullName: '', phone: '', yearOfStudy: 'UNKNOWN', major: 'UNKNOWN', comment: '' }
+type Form = { fullName: string; phone: string; yearOfStudy: Year; major: string; comment: string }
+const EMPTY: Form = { fullName: '', phone: '', yearOfStudy: 'UNKNOWN', major: '', comment: '' }
 
 export default function PromoterHome() {
   const { user, logout } = useAuth()
@@ -18,6 +20,7 @@ export default function PromoterHome() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [cheer, setCheer] = useState<{ id: number; text: string } | null>(null)
+  const [following, setFollowing] = useState<OwnVoter | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
@@ -41,7 +44,7 @@ export default function PromoterHome() {
     try {
       const res = await api<{ message: string; totalSubmitted: number }>('/api/promoter/voters', {
         method: 'POST',
-        body: { ...form, comment: form.comment.trim() || null },
+        body: { ...form, major: form.major.trim() || null, comment: form.comment.trim() || null },
       })
       setCheer({ id: Date.now(), text: res.message })
       setForm(EMPTY)
@@ -127,10 +130,12 @@ export default function PromoterHome() {
                     {YEARS.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}
                   </Select>
                 </Field>
-                <Field label="Major" htmlFor="v-major">
-                  <Select id="v-major" value={form.major} onChange={(e) => setForm({ ...form, major: e.target.value as Major })}>
-                    {MAJORS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                  </Select>
+                <Field label="Major (optional)" htmlFor="v-major" error={errors.major}>
+                  <Input id="v-major" list="major-suggestions" value={form.major} maxLength={80} invalid={!!errors.major}
+                    onChange={(e) => setForm({ ...form, major: e.target.value })} placeholder="Type the major, e.g. Computer" />
+                  <datalist id="major-suggestions">
+                    {MAJOR_SUGGESTIONS.map((m) => <option key={m} value={m} />)}
+                  </datalist>
                 </Field>
               </div>
               <Field label="Comment (optional)" htmlFor="v-comment" hint={`${form.comment.length}/2000`} error={errors.comment}>
@@ -158,6 +163,32 @@ export default function PromoterHome() {
             </div>
           </Card>
 
+          {summary && summary.equipment.length > 0 && (
+            <Card className="p-0 overflow-hidden">
+              <div className="px-5 py-4 border-b border-line flex items-center gap-2">
+                <Package className="size-4 text-ink-3" />
+                <h3 className="font-medium text-sm">Equipment with you</h3>
+              </div>
+              <ul className="divide-y divide-line">
+                {summary.equipment.map((e) => {
+                  const upcoming = new Date(e.checkoutAt) > new Date()
+                  return (
+                    <li key={e.allocationId} className="px-5 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-sm truncate">{e.name}</p>
+                        {e.overdue ? <Badge tone="bad"><AlertTriangle className="size-3" />Overdue</Badge>
+                          : upcoming ? <Badge tone="info">Booked</Badge> : <Badge tone="good">With you</Badge>}
+                      </div>
+                      <p className="text-xs text-ink-3 mt-0.5">
+                        {e.category} · {upcoming ? `from ${fmtDateTime(e.checkoutAt)} · ` : ''}return by {fmtDateTime(e.expectedReturnAt)}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+          )}
+
           <Card className="p-0 overflow-hidden">
             <div className="px-5 py-4 border-b border-line flex items-center gap-2">
               <Users className="size-4 text-ink-3" />
@@ -177,9 +208,14 @@ export default function PromoterHome() {
                         <span className="text-[11px] text-ink-3 shrink-0">{timeAgo(v.createdAt)}</span>
                       </div>
                       <p className="text-xs text-ink-3 flex items-center gap-1 mt-0.5"><Phone className="size-3" />{v.phone}</p>
-                      <div className="flex gap-1.5 mt-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <OutcomeBadge outcome={v.latestOutcome} />
                         {v.yearOfStudy !== 'UNKNOWN' && <Badge>{yearLabel(v.yearOfStudy)} year</Badge>}
-                        {v.major !== 'UNKNOWN' && <Badge tone="accent">{majorLabel(v.major)}</Badge>}
+                        {v.major && <Badge tone="accent">{v.major}</Badge>}
+                        <button onClick={() => setFollowing(v)}
+                          className="ml-auto text-xs text-accent hover:underline flex items-center gap-1 cursor-pointer">
+                          <MessageSquarePlus className="size-3.5" />Follow up{v.followUpCount > 0 ? ` (${v.followUpCount})` : ''}
+                        </button>
                       </div>
                     </motion.li>
                   ))}
@@ -189,6 +225,14 @@ export default function PromoterHome() {
           </Card>
         </aside>
       </main>
+
+      <AnimatePresence>
+        {following && (
+          <Drawer title={following.fullName} subtitle={following.phone} onClose={() => setFollowing(null)}>
+            <FollowUpPanel base={`/api/promoter/voters/${following.id}`} onAdded={() => void load()} />
+          </Drawer>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

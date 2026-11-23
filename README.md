@@ -2,8 +2,8 @@
 
 A private website for an election campaign's promoter team.
 
-- **Promoters** sign up with their name, email, phone and a password, and can start right away: they log the people who said they'll vote for the candidate. After each submission they get a random message thanking them.
-- **Admins** get a live dashboard with vote statistics, a promoter leaderboard, duplicate detection, search across all entries and comments, account management (revoke/restore), and Excel import/export.
+- **Promoters** sign up with their name, email, phone and a password, and can start right away: they log the people who said they'll vote for the candidate, follow up with them later, and see the equipment they're responsible for. After each submission they get a random message thanking them.
+- **Admins** get a live dashboard with vote statistics, a promoter leaderboard, search across all voters and follow-up notes, account management (revoke/restore), sponsors and their money, equipment check-outs, expenses, and Excel import/export.
 
 | Layer    | Tech |
 |----------|------|
@@ -15,41 +15,58 @@ A private website for an election campaign's promoter team.
 
 ## How it works
 
+### Accounts
+Admins and promoters share one **accounts** table (email + password). Each account is exactly one admin or one promoter, and the database enforces it.
+
 ### Sign-up
-1. Anyone can create an account with first name, last name, email, phone number and a password. There is no email verification and no admin approval: they're signed in immediately.
+1. Anyone can create an account with first name, last name, email, phone number and a password. There is no email verification and no admin approval: they're signed in immediately. Every promoter is *reviewed by* one admin: for a new sign-up that is the first admin created, and whoever later revokes or restores the account becomes its reviewer.
    One account per person: if the **email or the phone number** is already registered (the phone in any format, e.g. `+961 71 123 456`, `71123456` or Arabic digits), sign-up is refused with "An account with these details already exists" and a link to sign in.
 2. Promoters sign in with their email and password.
 3. An admin can **revoke** an account at any time (Admin → Promoters). It takes effect on that person's very next request, and they can't sign in again. Revoked accounts can be **restored**.
 
 Admin accounts can't be created from the website. They are inserted directly into the database (see [Create an admin](#3-create-an-admin)).
 
-### Duplicates
+### One record per voter
 Phone numbers are normalized before they're compared: spaces and symbols, a leading `00`/`+`, the country code (`961` by default) and leading zeros are all stripped. So `+961 3 123 456`, `00961-3-123456` and `03 123456` all count as the same person.
 
 - **Each person can be added only once.** If a promoter enters a number that's already recorded (by anyone), it's refused with "This person was already approached", shown under the phone field.
 - The database enforces it too (a unique index), so two promoters adding the same person at the same moment can't both succeed.
 - Spreadsheet imports skip numbers that are already recorded or repeated in the file, and list each skipped row in the import report.
-- **Older duplicates:** entries recorded twice before this rule existed are kept and marked `legacy_duplicate` (migration V4). For those, the first submission is the counted vote, the later ones don't count on the leaderboard, and admins still see them under **Duplicates**.
+- Every voter is brought by exactly one promoter. **Major** is free text (whatever the promoter types); statistics group spellings that differ only in case or spacing.
+
+### Follow-ups
+After the first contact, anyone can record later contacts with a voter: how (call, message, in person), the outcome (confirmed, undecided, declined, no answer), the date and a note.
+- Promoters can only see and add follow-ups for **their own** voters; admins for any voter.
+- A voter's **status** is the outcome of their latest follow-up ("not followed up" if there is none).
+- The comment typed with a new voter is saved as their first follow-up (in person, confirmed).
+
+### Sponsors, equipment and expenses
+- **Sponsors** are individuals (never companies) with a phone number and/or email. A **sponsorship** is money a sponsor gave, recorded by an admin, in **USD or LBP** only. It supports the campaign's equipment in general, or one specific item.
+- **Equipment** is owned, rented or borrowed; a borrowed item can name the sponsor who lent it. An admin **checks an item out** to the promoter responsible for it, with an expected return. Bookings of the same item can never overlap (the database refuses them, even when two admins book at the same moment). Items are marked returned, and future bookings can be cancelled.
+- **Expenses** are recorded by an admin with a description, category, date, a positive amount in USD or LBP, and optionally the item they were for.
+- Totals are kept **per currency** and never converted: each currency has received, spent and balance.
 
 ### Admin dashboard
-- **Overview:** votes secured, today / last 7 days, active promoters, duplicates, a daily timeline, breakdowns by major and year, and the top promoters. It refreshes automatically every 30 s.
-- **Votes:** search by name, phone, comment or promoter. Filter by counted/duplicate, promoter, year, major, or "has comment". Click a row to read the full comment and see who brought the voter. Entries can be deleted here.
-- **Duplicates:** repeated numbers and which promoters submitted them.
-- **Leaderboard:** podium plus a full ranking (counted votes, duplicates, last activity).
-- **Promoters:** every account, searchable; revoke or restore access.
+- **Overview:** votes secured, today / last 7 days, active promoters, follow-up coverage, a daily timeline of new voters and follow-ups, status, major and year breakdowns, the top promoters, and the money balance per currency. It refreshes automatically every 30 s.
+- **Votes:** search by name, phone, major, follow-up notes or promoter. Filter by status, promoter, year, major, or "has notes". Click a row to see the follow-up timeline and add one. Voters can be deleted here (with their follow-ups).
+- **Leaderboard:** podium plus a full ranking (voters brought, confirmed, followed up, declined, last activity).
+- **Promoters:** every account, searchable, with who reviewed it; revoke or restore access.
+- **Sponsors:** sponsors with their totals per currency, and every sponsorship.
+- **Equipment:** each item with its status (available, checked out, overdue), who has it, the next booking, money sponsored for it and spent on it, and its booking history.
+- **Expenses:** balances per currency and every expense.
 - **Import & Export:**
-  - *Export* downloads an `.xlsx` file with one row per voter: name, phone, year, major, comment, and the promoter who brought them (name, email, phone), plus a Leaderboard sheet. You can export counted votes only, or include duplicates.
-  - *Import* uploads an `.xlsx` file. It needs at least a **Name** and a **Phone** column. Optional columns are *Year of Study*, *Major*, *Comment*, *Brought By* and *Promoter Email*. Header names are matched loosely, and a downloadable template is provided. Each row is linked to a promoter account by email, or by exact full name. Invalid rows are skipped and reported with their row number.
+  - *Export* downloads an `.xlsx` file with one row per voter (name, phone, year, major, the promoter who brought them, current status, latest note), a Follow-ups sheet and a Leaderboard sheet.
+  - *Import* uploads an `.xlsx` file. It needs at least a **Name** and a **Phone** column. Optional columns are *Year of Study*, *Major*, *Comment*, *Brought By* and *Promoter Email*. Header names are matched loosely, and a downloadable template is provided. Every row must match a promoter account by email or exact full name, since every voter needs a promoter; rows that don't match are skipped. A comment becomes the voter's first follow-up. Skipped rows are reported with their row number.
 
 ### Security
-- Passwords are hashed with **bcrypt** (cost 12).
+- Passwords are hashed with **bcrypt** (cost 10; older hashes with a higher cost are re-hashed at the next sign-in).
 - The session is a signed JWT stored in an **HttpOnly, Secure, SameSite=Strict** cookie, so page scripts can never read it.
 - **CSRF protection** uses the double-submit cookie pattern (`XSRF-TOKEN` cookie plus the `X-XSRF-TOKEN` header).
 - The account is re-checked on every request, so revoked users lose access immediately.
 - **Rate limiting** applies to login, registration and submissions.
 - Logins take the same time whether or not an account exists, which prevents checking which emails are registered.
 - Strict security headers are sent: Content-Security-Policy, HSTS, `X-Frame-Options: DENY` and a Referrer-Policy.
-- Every input is validated on the server. Generic error messages are returned, never stack traces.
+- Every input is validated on the server, and the database repeats the important rules (one record per phone, positive amounts, USD/LBP only, no overlapping bookings, admin/promoter disjointness). Generic error messages are returned, never stack traces.
 
 ---
 
@@ -81,11 +98,26 @@ Copy `.env.example` and fill it in. These are the important ones:
 Start the backend once so the tables exist. Then, in the Neon **SQL Editor**, run [`scripts/create-admin.sql`](scripts/create-admin.sql) with your own email and password:
 
 ```sql
-INSERT INTO admins (email, password_hash, display_name)
-VALUES ('you@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 10)), 'Campaign Admin');
+WITH new_account AS (
+    INSERT INTO accounts (email, password_hash, account_type)
+    VALUES ('you@example.com', crypt('Choose-A-Strong-Password-1', gen_salt('bf', 10)), 'ADMIN')
+    RETURNING account_id
+)
+INSERT INTO admins (account_id, display_name)
+SELECT account_id, 'Campaign Admin' FROM new_account;
 ```
 
-`crypt(..., gen_salt('bf'))` produces a bcrypt hash inside the database, so the plain password is never stored. Admins sign in at **`/admin/login`**.
+`crypt(..., gen_salt('bf'))` produces a bcrypt hash inside the database, so the plain password is never stored. Admins sign in at **`/admin/login`**. Create at least one admin before promoters sign up: sign-up needs an admin to record as reviewer.
+
+### Upgrading an existing database (migration V5)
+V5 moves the data to the design above when the new version first starts. Take a backup first (in Neon: create a branch). What it does:
+- Admins and promoters move into `accounts` + `admins` / `promoters`. Account ids change, so **everyone has to sign in again** once.
+- Existing promoters get the first admin as their reviewer.
+- Promoters who shared a phone number before phone numbers had to be unique: the oldest active account keeps it, and later ones are revoked (an admin can restore them after fixing the number).
+- Voters recorded twice before duplicates were blocked: the counted record stays, and each extra record becomes a follow-up note on it ("also approached by another promoter…"). Comments become follow-up notes too.
+- Imported voters whose "Brought By" matched no account are assigned to a locked placeholder promoter, **Unassigned imports**, which can't sign in; the old label is kept in a note.
+- Majors become free text (`Computer`, `Mechanical`, …; "Unknown" becomes empty).
+- It stops with a clear message, changing nothing, if an email belongs to both an admin and a promoter, or if there are promoters but no admin.
 
 ---
 
@@ -138,10 +170,13 @@ Measured on 1 CPU core with a 512 MB memory limit:
 ```
 backend/                 Spring Boot API
   src/main/java/com/elections/promoter/
+    account/             ACCOUNT, ADMIN, PROMOTER entities
     auth/                registration, login
     security/            JWT cookie auth, CSRF, security config
-    voter/               voter entity, promoter endpoints, encouragement messages
-    admin/               dashboard stats, duplicates, leaderboard, Excel import/export, revoke/restore
+    voter/               voters, follow-ups, promoter endpoints, encouragement messages
+    admin/               dashboard stats, leaderboard, Excel import/export, revoke/restore
+    finance/             sponsors, sponsorships, expenses, money summary
+    equipment/           equipment and check-outs (allocations)
   src/main/resources/db/migration/   Flyway SQL migrations
 frontend/                React app
   src/pages/             login, register, promoter page

@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowRight, CalendarDays, Copy, Crown, MessageSquareText, RefreshCw, TrendingUp, Users, Vote } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowRight, CalendarDays, Crown, MessageSquareText, PhoneCall, RefreshCw, TrendingUp, Users, Vote, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, Card, Spinner } from '../../components/ui'
-import { AXIS, ChartTooltip, GRID, Legend, SERIES } from '../../components/charts'
+import { AXIS, ChartTooltip, GRID, Legend, OUTCOME_COLORS, SERIES } from '../../components/charts'
 import { useApi } from '../../lib/useApi'
-import { fmtNum, fmtShortDate, timeAgo } from '../../lib/format'
-import type { Stats } from '../../lib/types'
+import { fmtMoney, fmtNum, fmtShortDate, timeAgo } from '../../lib/format'
+import type { FinanceSummary, Stats } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
 
 function Kpi({ label, value, icon, hint, accent, delay = 0 }: { label: string; value: number; icon: ReactNode; hint?: ReactNode; accent?: boolean; delay?: number }) {
@@ -43,54 +43,56 @@ function ChartCard({ title, subtitle, children, right }: { title: string; subtit
 
 export default function Overview() {
   const { data: s, loading, reload } = useApi<Stats>('/api/admin/stats', { pollMs: 30000 })
+  const { data: money, reload: reloadMoney } = useApi<FinanceSummary>('/api/admin/finance/summary', { pollMs: 60000 })
 
   if (!s) {
     return <div className="py-32 grid place-items-center">{loading ? <Spinner className="size-8" /> : <p className="text-ink-2">Could not load statistics.</p>}</div>
   }
 
   const maxTop = Math.max(1, ...s.topPromoters.map((p) => p.votes))
-  const majors = [...s.byMajor].sort((a, b) => b.value - a.value)
+  const majors = s.byMajor.slice(0, 10)
+  const confirmed = s.byOutcome.find((o) => o.key === 'CONFIRMED')?.value ?? 0
 
   return (
     <>
       <PageHeader
         title="Overview"
-        subtitle="Live campaign statistics. Duplicates are excluded from vote counts. Refreshes every 30 seconds."
-        actions={<Button variant="secondary" size="sm" icon={<RefreshCw className="size-4" />} onClick={() => void reload()}>Refresh</Button>}
+        subtitle="Live campaign statistics. Each phone number is one voter. Refreshes every 30 seconds."
+        actions={<Button variant="secondary" size="sm" icon={<RefreshCw className="size-4" />} onClick={() => { void reload(); void reloadMoney() }}>Refresh</Button>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="col-span-2 lg:row-span-2">
           <Kpi accent label="Votes secured" value={s.uniqueVotes} icon={<Vote className="size-5" />}
-            hint={<>From {fmtNum(s.totalEntries)} total entries · {fmtNum(s.duplicateEntries)} duplicates filtered out</>} />
+            hint={<>{fmtNum(confirmed)} confirmed on their latest follow-up</>} />
         </div>
         <Kpi label="Today" value={s.votesToday} icon={<CalendarDays className="size-4" />} delay={0.05} />
         <Kpi label="Last 7 days" value={s.votesLast7Days} icon={<TrendingUp className="size-4" />} delay={0.1} />
         <Kpi label="Active promoters" value={s.activePromoters} icon={<Users className="size-4" />} hint={`of ${s.approvedPromoters} signed up`} delay={0.15} />
-        <Kpi label="Duplicates" value={s.duplicateEntries} icon={<Copy className="size-4" />} hint={`${s.duplicateGroups} repeated numbers`} delay={0.2} />
+        <Kpi label="Followed up" value={s.followedUp} icon={<PhoneCall className="size-4" />}
+          hint={`${s.uniqueVotes ? Math.round((s.followedUp / s.uniqueVotes) * 100) : 0}% of voters`} delay={0.2} />
       </div>
-
 
       <div className="grid xl:grid-cols-3 gap-4 mt-4">
         <div className="xl:col-span-2">
-          <ChartCard title="Votes over time" subtitle="Daily entries"
-            right={<Legend items={[{ label: 'Counted', color: SERIES.counted }, { label: 'Duplicates', color: SERIES.duplicate }]} />}>
+          <ChartCard title="Activity over time" subtitle="New voters and follow-ups per day"
+            right={<Legend items={[{ label: 'New voters', color: SERIES.counted }, { label: 'Follow-ups', color: SERIES.secondary }]} />}>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={s.timeline} margin={{ left: -20, right: 4, top: 4 }} barCategoryGap="20%">
+                <BarChart data={s.timeline} margin={{ left: -20, right: 4, top: 4 }} barCategoryGap="20%" barGap={2}>
                   <CartesianGrid {...GRID} />
                   <XAxis dataKey="date" {...AXIS} tickFormatter={fmtShortDate} minTickGap={24} />
                   <YAxis {...AXIS} allowDecimals={false} />
                   <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip labelFormatter={(l) => fmtShortDate(String(l))} />} />
-                  <Bar dataKey="votes" name="Counted" stackId="a" fill={SERIES.counted} stroke="#ffffff" strokeWidth={1} />
-                  <Bar dataKey="duplicates" name="Duplicates" stackId="a" fill={SERIES.duplicate} radius={[4, 4, 0, 0]} stroke="#ffffff" strokeWidth={1} />
+                  <Bar dataKey="votes" name="New voters" fill={SERIES.counted} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="followUps" name="Follow-ups" fill={SERIES.secondary} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </ChartCard>
         </div>
 
-        <ChartCard title="Top promoters" subtitle="By counted votes"
+        <ChartCard title="Top promoters" subtitle="By voters brought"
           right={<Link to="/admin/leaderboard" className="text-xs text-accent hover:underline">Full leaderboard</Link>}>
           {s.topPromoters.length === 0 ? (
             <p className="text-sm text-ink-3 py-8 text-center">No promoters yet.</p>
@@ -109,28 +111,44 @@ export default function Overview() {
                     <motion.div className="h-full rounded-full" style={{ background: SERIES.counted }}
                       initial={{ width: 0 }} animate={{ width: `${(p.votes / maxTop) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.05 }} />
                   </div>
-                  <p className="ml-8 text-[11px] text-ink-3 mt-1">Last active {timeAgo(p.lastActivity)}</p>
+                  <p className="ml-8 text-[11px] text-ink-3 mt-1">{p.confirmed} confirmed · last active {timeAgo(p.lastActivity)}</p>
                 </li>
               ))}
             </ul>
           )}
         </ChartCard>
 
-        <ChartCard title="By major" subtitle="Counted votes">
+        <ChartCard title="Status" subtitle="Outcome of each voter's latest follow-up">
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={majors} layout="vertical" margin={{ left: 8, right: 16 }} barCategoryGap="22%">
+              <BarChart data={s.byOutcome} layout="vertical" margin={{ left: 8, right: 16 }} barCategoryGap="22%">
                 <CartesianGrid {...GRID} vertical horizontal={false} />
                 <XAxis type="number" {...AXIS} allowDecimals={false} />
-                <YAxis type="category" dataKey="label" {...AXIS} width={92} tick={{ fill: '#3f5761', fontSize: 12 }} />
+                <YAxis type="category" dataKey="label" {...AXIS} width={104} tick={{ fill: '#3f5761', fontSize: 12 }} />
                 <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip />} />
-                <Bar dataKey="value" name="Votes" fill={SERIES.counted} radius={[0, 4, 4, 0]} />
+                <Bar dataKey="value" name="Voters" radius={[0, 4, 4, 0]}>
+                  {s.byOutcome.map((o) => <Cell key={o.key} fill={OUTCOME_COLORS[o.key] ?? SERIES.counted} />)}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
 
-        <ChartCard title="By year of study" subtitle="Counted votes">
+        <ChartCard title="By major" subtitle={s.byMajor.length > 10 ? 'Top 10 majors as typed by promoters' : 'As typed by promoters'}>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={majors} layout="vertical" margin={{ left: 8, right: 16 }} barCategoryGap="22%">
+                <CartesianGrid {...GRID} vertical horizontal={false} />
+                <XAxis type="number" {...AXIS} allowDecimals={false} />
+                <YAxis type="category" dataKey="label" {...AXIS} width={104} tick={{ fill: '#3f5761', fontSize: 12 }} />
+                <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip />} />
+                <Bar dataKey="value" name="Voters" fill={SERIES.counted} radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+
+        <ChartCard title="By year of study" subtitle="Voters">
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s.byYear} margin={{ left: -20, right: 4, top: 16 }} barCategoryGap="28%">
@@ -138,7 +156,7 @@ export default function Overview() {
                 <XAxis dataKey="label" {...AXIS} tick={{ fill: '#3f5761', fontSize: 12 }} />
                 <YAxis {...AXIS} allowDecimals={false} />
                 <Tooltip cursor={{ fill: 'rgba(31,143,208,0.06)' }} content={<ChartTooltip />} />
-                <Bar dataKey="value" name="Votes" fill={SERIES.counted} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" name="Voters" fill={SERIES.counted} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -147,12 +165,39 @@ export default function Overview() {
         <Card className="p-5 flex flex-col justify-between">
           <div>
             <MessageSquareText className="size-5 text-ink-3" />
-            <p className="text-3xl font-semibold mt-3 tabular-nums">{fmtNum(s.withComments)}</p>
-            <p className="text-sm text-ink-2">entries have comments from promoters</p>
+            <p className="text-3xl font-semibold mt-3 tabular-nums">{fmtNum(s.withNotes)}</p>
+            <p className="text-sm text-ink-2">voters have notes from follow-ups</p>
           </div>
-          <Link to="/admin/votes?withComment=1" className="mt-6 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
-            Read comments <ArrowRight className="size-4" />
+          <Link to="/admin/votes?withNotes=1" className="mt-6 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
+            Read notes <ArrowRight className="size-4" />
           </Link>
+        </Card>
+
+        <Card className="p-5 xl:col-span-2">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-medium flex items-center gap-2"><Wallet className="size-4 text-ink-3" />Money</h3>
+              <p className="text-xs text-ink-3 mt-0.5">Sponsorships in, expenses out. USD and LBP are kept separate.</p>
+            </div>
+            <Link to="/admin/expenses" className="text-xs text-accent hover:underline whitespace-nowrap">Details</Link>
+          </div>
+          {!money ? (
+            <div className="py-8 grid place-items-center"><Spinner /></div>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-3 mt-4">
+              {money.currencies.map((c) => (
+                <div key={c.currency} className="rounded-xl border border-line bg-surface-2/60 p-4">
+                  <p className="text-xs uppercase tracking-wide text-ink-3">{c.currency} balance</p>
+                  <p className={`text-2xl font-semibold tabular-nums mt-1 ${Number(c.balance) < 0 ? 'text-red-700' : ''}`}>{fmtMoney(c.balance, c.currency)}</p>
+                  <p className="text-xs text-ink-3 mt-1">{fmtMoney(c.received, c.currency)} received · {fmtMoney(c.spent, c.currency)} spent</p>
+                </div>
+              ))}
+              <p className="text-xs text-ink-3 sm:col-span-2">
+                {money.sponsors} sponsor{money.sponsors === 1 ? '' : 's'} · {money.equipment} equipment item{money.equipment === 1 ? '' : 's'} · {money.checkedOut} checked out
+                {money.overdue > 0 && <span className="text-red-700"> · {money.overdue} overdue</span>}
+              </p>
+            </div>
+          )}
         </Card>
       </div>
     </>

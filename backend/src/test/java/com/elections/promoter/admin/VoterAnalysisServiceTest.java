@@ -1,77 +1,92 @@
 package com.elections.promoter.admin;
 
+import com.elections.promoter.account.Account;
+import com.elections.promoter.account.Promoter;
+import com.elections.promoter.admin.AdminDtos.Count;
 import com.elections.promoter.admin.AdminDtos.LeaderboardEntry;
 import com.elections.promoter.admin.AdminDtos.VoterView;
-import com.elections.promoter.user.User;
-import com.elections.promoter.user.UserStatus;
+import com.elections.promoter.security.Role;
+import com.elections.promoter.voter.ContactMethod;
+import com.elections.promoter.voter.FollowUpRepository.Row;
+import com.elections.promoter.voter.FollowUpSummary;
+import com.elections.promoter.voter.Outcome;
 import com.elections.promoter.voter.Voter;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class VoterAnalysisServiceTest {
 
-    private static User promoter(long id, String first) {
-        User u = new User();
-        ReflectionTestUtils.setField(u, "id", id);
-        u.setFirstName(first);
-        u.setLastName("Test");
-        u.setEmail(first.toLowerCase() + "@x.com");
-        u.setStatus(UserStatus.APPROVED);
-        return u;
+    private static final Instant T0 = Instant.parse("2026-01-01T10:00:00Z");
+
+    private static Promoter promoter(long id, String first) {
+        Account account = new Account(first.toLowerCase() + "@x.com", "hash", Role.PROMOTER);
+        ReflectionTestUtils.setField(account, "id", id);
+        Promoter p = new Promoter(account, first, "Test", "7100000" + id, "7100000" + id, null);
+        ReflectionTestUtils.setField(p, "id", id);
+        return p;
     }
 
-    private static Voter voter(long id, String phoneNorm, User promoter, int minute) {
+    private static Voter voter(long id, Promoter promoter, int minute, String major) {
         Voter v = new Voter();
         ReflectionTestUtils.setField(v, "id", id);
         v.setFullName("Voter " + id);
-        v.setPhone(phoneNorm);
-        v.setPhoneNormalized(phoneNorm);
+        v.setPhone("7" + id);
+        v.setPhoneNormalized("7" + id);
         v.setPromoter(promoter);
-        v.setCreatedAt(Instant.parse("2026-01-01T10:00:00Z").plusSeconds(minute * 60L));
+        v.setMajor(major);
+        v.setCreatedAt(T0.plusSeconds(minute * 60L));
         return v;
     }
 
-    @Test
-    void firstSubmissionCountsAndLaterOnesAreDuplicates() {
-        User alice = promoter(1, "Alice");
-        User bob = promoter(2, "Bob");
-        List<Voter> voters = List.of(
-                voter(10, "71111111", alice, 0),
-                voter(11, "71222222", alice, 1),
-                voter(12, "71111111", bob, 2),   // duplicate of Alice's
-                voter(13, "71333333", bob, 3),
-                voter(14, "71111111", alice, 4)  // duplicate again
-        );
+    private static Row followUp(long id, long voterId, int minute, Outcome outcome) {
+        return new Row(voterId, T0.plusSeconds(minute * 60L), id, outcome, ContactMethod.CALL, "note " + id);
+    }
 
-        List<VoterView> views = VoterAnalysisService.analyze(voters);
-        assertThat(views).filteredOn(VoterView::duplicate).extracting(VoterView::id).containsExactly(12L, 14L);
-        VoterView dup = views.stream().filter(v -> v.id() == 12L).findFirst().orElseThrow();
-        assertThat(dup.originalId()).isEqualTo(10L);
-        assertThat(dup.originalPromoterName()).isEqualTo("Alice Test");
-        assertThat(dup.duplicateGroupSize()).isEqualTo(3);
+    @Test
+    void latestFollowUpDecidesTheStatus() {
+        Map<Long, FollowUpSummary> s = FollowUpSummary.byVoter(List.of(
+                followUp(1, 10, 5, Outcome.CONFIRMED),
+                followUp(2, 10, 9, Outcome.DECLINED),
+                followUp(3, 10, 7, Outcome.UNDECIDED)));
+        assertThat(s.get(10L).count()).isEqualTo(3);
+        assertThat(s.get(10L).latestOutcome()).isEqualTo(Outcome.DECLINED);
+        assertThat(s.get(10L).latestNote()).isEqualTo("note 2");
+        assertThat(s).doesNotContainKey(11L);
+    }
+
+    @Test
+    void leaderboardCountsEveryVoterAndConfirmations() {
+        Promoter alice = promoter(1, "Alice");
+        Promoter bob = promoter(2, "Bob");
+        List<Voter> voters = List.of(voter(10, alice, 0, "Computer"), voter(11, alice, 1, "computer "),
+                voter(12, bob, 2, null));
+        List<VoterView> views = VoterAnalysisService.views(voters, FollowUpSummary.byVoter(List.of(
+                followUp(1, 10, 3, Outcome.CONFIRMED), followUp(2, 11, 4, Outcome.DECLINED))));
 
         List<LeaderboardEntry> board = VoterAnalysisService.leaderboard(views, List.of(alice, bob));
         assertThat(board).extracting(LeaderboardEntry::name).containsExactly("Alice Test", "Bob Test");
         assertThat(board.get(0).votes()).isEqualTo(2);
-        assertThat(board.get(0).duplicates()).isEqualTo(1);
-        assertThat(board.get(1).votes()).isEqualTo(1);
-        assertThat(board.get(1).duplicates()).isEqualTo(1);
+        assertThat(board.get(0).confirmed()).isEqualTo(1);
+        assertThat(board.get(0).declined()).isEqualTo(1);
+        assertThat(board.get(1).followedUp()).isZero();
 
-        assertThat(VoterAnalysisService.duplicateGroups(views)).hasSize(1);
+        List<Count> majors = VoterAnalysisService.byMajor(views);
+        assertThat(majors).extracting(Count::label).containsExactly("Computer", "Unknown");
+        assertThat(majors.get(0).value()).isEqualTo(2);
     }
 
     @Test
     void tiedPromotersShareRank() {
-        User a = promoter(1, "Ann");
-        User b = promoter(2, "Ben");
-        User c = promoter(3, "Cal");
-        List<VoterView> views = VoterAnalysisService.analyze(List.of(
-                voter(1, "1000001", a, 0), voter(2, "1000002", b, 1)));
+        Promoter a = promoter(1, "Ann");
+        Promoter b = promoter(2, "Ben");
+        Promoter c = promoter(3, "Cal");
+        List<VoterView> views = VoterAnalysisService.views(List.of(voter(1, a, 0, null), voter(2, b, 1, null)), Map.of());
         List<LeaderboardEntry> board = VoterAnalysisService.leaderboard(views, List.of(a, b, c));
         assertThat(board).extracting(LeaderboardEntry::rank).containsExactly(1, 1, 3);
     }

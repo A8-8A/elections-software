@@ -8,6 +8,7 @@ import com.elections.promoter.common.RateLimiter;
 import com.elections.promoter.security.AuthCookies;
 import com.elections.promoter.security.AuthPrincipal;
 import com.elections.promoter.security.JwtService;
+import com.elections.promoter.security.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -61,7 +62,7 @@ public class AuthController {
     @PostMapping("/api/auth/login")
     public MeResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
         limitLogin(req.email(), http);
-        AuthPrincipal principal = authService.loginPromoter(req.email(), req.password());
+        AuthPrincipal principal = authService.login(req.email(), req.password(), Role.PROMOTER);
         cookies.write(res, jwtService.issue(principal.role(), principal.id()), jwtService.getTtl());
         return new MeResponse(SessionUser.of(principal));
     }
@@ -69,7 +70,7 @@ public class AuthController {
     @PostMapping("/api/admin/auth/login")
     public MeResponse adminLogin(@Valid @RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
         limitLogin(req.email(), http);
-        AuthPrincipal principal = authService.loginAdmin(req.email(), req.password());
+        AuthPrincipal principal = authService.login(req.email(), req.password(), Role.ADMIN);
         cookies.write(res, jwtService.issue(principal.role(), principal.id()), jwtService.getTtl());
         return new MeResponse(SessionUser.of(principal));
     }

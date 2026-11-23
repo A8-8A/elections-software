@@ -1,15 +1,17 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import clsx from 'clsx'
-import { BarChart3, Copy, FileSpreadsheet, LayoutDashboard, LogOut, Trophy, UserCheck, Vote } from 'lucide-react'
+import { BarChart3, FileSpreadsheet, HandCoins, LayoutDashboard, LogOut, Package, Receipt, Trophy, UserCheck, Vote } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
 import { Logo } from '../../components/ui'
 
 const NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/votes', label: 'Votes', icon: Vote },
-  { to: '/admin/duplicates', label: 'Duplicates', icon: Copy },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/admin/promoters', label: 'Promoters', icon: UserCheck },
+  { to: '/admin/sponsors', label: 'Sponsors', icon: HandCoins },
+  { to: '/admin/equipment', label: 'Equipment', icon: Package },
+  { to: '/admin/expenses', label: 'Expenses', icon: Receipt },
   { to: '/admin/data', label: 'Import & Export', icon: FileSpreadsheet },
 ]
 

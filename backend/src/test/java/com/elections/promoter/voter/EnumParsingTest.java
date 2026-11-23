@@ -17,14 +17,14 @@ class EnumParsingTest {
     }
 
     @Test
-    void parsesMajors() {
-        assertThat(Major.parse("Mechatronics Engineering")).isEqualTo(Major.MECHATRONICS);
-        assertThat(Major.parse("mechanical")).isEqualTo(Major.MECHANICAL);
-        assertThat(Major.parse("Computer")).isEqualTo(Major.COMPUTER);
-        assertThat(Major.parse("Electrical")).isEqualTo(Major.ELECTRICAL);
-        assertThat(Major.parse("Petroleum")).isEqualTo(Major.PETROLEUM);
-        assertThat(Major.parse("chemical eng")).isEqualTo(Major.CHEMICAL);
-        assertThat(Major.parse("industrial")).isEqualTo(Major.INDUSTRIAL);
-        assertThat(Major.parse("Biology")).isEqualTo(Major.UNKNOWN);
+    void majorIsFreeTextButTidied() {
+        assertThat(Majors.clean("  Computer   Engineering ")).isEqualTo("Computer Engineering");
+        assertThat(Majors.clean("Biology")).isEqualTo("Biology");
+        assertThat(Majors.clean("")).isNull();
+        assertThat(Majors.clean("unknown")).isNull();
+        assertThat(Majors.clean(null)).isNull();
+        assertThat(Majors.clean("x".repeat(100))).hasSize(Majors.MAX_LENGTH);
+        assertThat(Majors.key(" COMPUTER  engineering")).isEqualTo(Majors.key("computer engineering"));
+        assertThat(Majors.key(null)).isEmpty();
     }
 }

@@ -1,8 +1,7 @@
 package com.elections.promoter.security;
 
-import com.elections.promoter.admin.AdminRepository;
-import com.elections.promoter.user.UserRepository;
-import com.elections.promoter.user.UserStatus;
+import com.elections.promoter.account.AdminRepository;
+import com.elections.promoter.account.PromoterRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,13 +25,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final AuthCookies authCookies;
-    private final UserRepository users;
+    private final PromoterRepository promoters;
     private final AdminRepository admins;
 
-    public JwtAuthFilter(JwtService jwtService, AuthCookies authCookies, UserRepository users, AdminRepository admins) {
+    public JwtAuthFilter(JwtService jwtService, AuthCookies authCookies, PromoterRepository promoters, AdminRepository admins) {
         this.jwtService = jwtService;
         this.authCookies = authCookies;
-        this.users = users;
+        this.promoters = promoters;
         this.admins = admins;
     }
 
@@ -57,12 +56,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private Optional<AuthPrincipal> loadPrincipal(JwtService.TokenData data) {
         return switch (data.role()) {
-            case ADMIN -> admins.findById(data.subjectId())
-                    .map(a -> new AuthPrincipal(a.getId(), Role.ADMIN, a.getEmail(),
-                            a.getDisplayName() != null ? a.getDisplayName() : "Admin"));
-            case PROMOTER -> users.findById(data.subjectId())
-                    .filter(u -> u.getStatus() == UserStatus.APPROVED)
-                    .map(u -> new AuthPrincipal(u.getId(), Role.PROMOTER, u.getEmail(), u.getFullName()));
+            case ADMIN -> admins.findWithAccount(data.subjectId())
+                    .map(a -> new AuthPrincipal(a.getId(), Role.ADMIN, a.getAccount().getEmail(), a.getDisplayName()));
+            case PROMOTER -> promoters.findWithAccount(data.subjectId())
+                    .filter(p -> p.isActive())
+                    .map(p -> new AuthPrincipal(p.getId(), Role.PROMOTER, p.getEmail(), p.getFullName()));
         };
     }
 }

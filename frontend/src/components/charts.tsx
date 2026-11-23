@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
 
 /** Shared Recharts styling (light theme): recessive axes/grid, text in ink tokens, series colors from the validated palette. */
-export const SERIES = { counted: '#1f8fd0', duplicate: '#eb6834' }
+export const SERIES = { counted: '#1f8fd0', secondary: '#eb6834' }
+
+/** Follow-up outcomes: green confirmed, amber undecided, red declined, greys for no answer / not followed up. */
+export const OUTCOME_COLORS: Record<string, string> = {
+  CONFIRMED: '#2f9e5b', UNDECIDED: '#e0a526', DECLINED: '#d9534f', NO_ANSWER: '#8fa3ad', NONE: '#c9d6dd',
+}
 export const AXIS = { stroke: '#6a7f89', fontSize: 11, tickLine: false, axisLine: false } as const
 export const GRID = { stroke: '#e6eef4', strokeDasharray: '0', vertical: false } as const
 

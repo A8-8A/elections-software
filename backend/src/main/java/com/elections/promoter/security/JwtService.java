@@ -22,7 +22,8 @@ import java.util.UUID;
 public class JwtService {
 
     private static final Logger log = LoggerFactory.getLogger(JwtService.class);
-    private static final String ISSUER = "promoter-platform";
+    /** Changed in V5 (accounts were renumbered), so sessions issued before it are no longer accepted. */
+    private static final String ISSUER = "promoter-platform-v2";
 
     private final SecretKey key;
     private final Duration ttl;

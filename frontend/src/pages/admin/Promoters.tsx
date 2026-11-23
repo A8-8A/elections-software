@@ -7,18 +7,18 @@ import { Button, Card, EmptyState, Input, Spinner } from '../../components/ui'
 import { api, errorMessage } from '../../lib/api'
 import { fmtDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
-import type { UserView } from '../../lib/types'
+import type { PromoterView } from '../../lib/types'
 import { PageHeader } from './AdminLayout'
 
 type Tab = 'active' | 'revoked'
 
-const TABS: { id: Tab; label: string; filter: (u: UserView) => boolean }[] = [
+const TABS: { id: Tab; label: string; filter: (u: PromoterView) => boolean }[] = [
   { id: 'active', label: 'Active', filter: (u) => u.status === 'APPROVED' },
   { id: 'revoked', label: 'Revoked', filter: (u) => u.status === 'REJECTED' },
 ]
 
 export default function Promoters() {
-  const { data, setData } = useApi<UserView[]>('/api/admin/users')
+  const { data, setData } = useApi<PromoterView[]>('/api/admin/promoters')
   const [tab, setTab] = useState<Tab>('active')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
@@ -30,11 +30,11 @@ export default function Promoters() {
       `${u.firstName} ${u.lastName} ${u.email} ${u.phone}`.toLowerCase().includes(needle))
   }, [data, tab, q])
 
-  async function act(u: UserView, action: 'revoke' | 'restore') {
+  async function act(u: PromoterView, action: 'revoke' | 'restore') {
     if (action === 'revoke' && !confirm(`Revoke access for ${u.firstName} ${u.lastName}? They will be signed out immediately and can't sign in until restored.`)) return
     setBusy(u.id)
     try {
-      const updated = await api<UserView>(`/api/admin/users/${u.id}/${action}`, { method: 'POST' })
+      const updated = await api<PromoterView>(`/api/admin/promoters/${u.id}/${action}`, { method: 'POST' })
       setData((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? null)
       toast.success(action === 'revoke' ? `${u.firstName}'s access was revoked.` : `${u.firstName} can sign in again.`)
     } catch (e) {
@@ -46,7 +46,7 @@ export default function Promoters() {
 
   return (
     <>
-      <PageHeader title="Promoters" subtitle="Anyone can sign up and start right away. Revoke an account to block it immediately; you can restore it later." />
+      <PageHeader title="Promoters" subtitle="Anyone can sign up and start right away. Every promoter is reviewed by one admin: revoking or restoring makes you their reviewer." />
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="flex gap-1 p-1 rounded-xl bg-surface-2 border border-line w-full sm:w-fit">
           {TABS.map((t) => (
@@ -87,7 +87,10 @@ export default function Promoters() {
                       <p className="text-xs text-ink-3 truncate">{u.email} · {u.phone}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-ink-3 sm:w-44">Joined {fmtDateTime(u.createdAt)}</p>
+                  <div className="text-xs text-ink-3 sm:w-56">
+                    <p>{u.votes} voter{u.votes === 1 ? '' : 's'} · joined {fmtDateTime(u.createdAt)}</p>
+                    <p>Reviewed by {u.reviewedByName}{u.reviewedAt ? ` · ${fmtDateTime(u.reviewedAt)}` : ''}</p>
+                  </div>
                   <div className="flex gap-2 sm:justify-end sm:w-32">
                     {u.status === 'APPROVED' ? (
                       <Button size="sm" variant="danger" icon={<UserX className="size-4" />} loading={busy === u.id}

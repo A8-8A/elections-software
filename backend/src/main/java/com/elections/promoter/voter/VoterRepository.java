@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface VoterRepository extends JpaRepository<Voter, Long> {
 
-    @Query("select v from Voter v left join fetch v.promoter order by v.createdAt asc, v.id asc")
+    @Query("select v from Voter v join fetch v.promoter p join fetch p.account order by v.createdAt asc, v.id asc")
     List<Voter> findAllWithPromoterOrdered();
 
     List<Voter> findTop20ByPromoterIdOrderByCreatedAtDesc(Long promoterId);
