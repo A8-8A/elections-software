@@ -165,6 +165,67 @@ Measured on 1 CPU core with a 512 MB memory limit:
 
 ---
 
+## Database scripts (COE 418 deliverable)
+
+The `database/` folder builds the whole database from scratch with plain SQL, in numbered scripts. Below every query is a comment holding the **output it produces** on the sample data, so results can be checked without running anything.
+
+| Script | Contents |
+|---|---|
+| `01_schema.sql` | All tables, PK, FK with ON DELETE CASCADE / SET NULL / RESTRICT, NOT NULL, UNIQUE, CHECK, DEFAULT, an EXCLUDE constraint (no overlapping bookings), disjoint ACCOUNT → ADMIN / PROMOTER generalization |
+| `02_data.sql` | 142 realistic rows in 10 tables (13 accounts + 3 admins + 10 promoters, 30 voters, 40 follow-ups, 6 sponsors, 8 items, 10 sponsorships, 10 check-outs, 12 expenses), then 8 invalid inserts that the constraints refuse |
+| `03_joins_aggregation.sql` | Q1–Q10: inner, left outer, full outer, two self joins, GROUP BY / HAVING, UNION, INTERSECT, EXCEPT |
+| `04_subqueries.sql` | S1–S10: nested, correlated, IN, NOT IN, EXISTS, NOT EXISTS, "for all" (division, done two ways), CTE + window function |
+| `05_views_indexes.sql` | 5 views (one updatable WITH CHECK OPTION). 12 justified indexes (3 composite, 1 expression, 1 partial) with EXPLAIN plans |
+| `06_triggers_functions_procedures_transactions.sql` | 3 functions, 3 triggers (+ audit table), 2 procedures, ACID explained, COMMIT / ROLLBACK / SAVEPOINT examples |
+| `07_security.sql` | Group and login roles, GRANT / REVOKE (incl. column-level), tests with SET ROLE, SQL injection: vulnerable vs. parameterized |
+
+The ERD, the relational model and the normalization argument are in [`docs/ERD_LDM.md`](docs/ERD_LDM.md).
+
+### Run from scratch
+
+```bash
+createdb elections
+```
+
+```bash
+cd database
+for f in 0*.sql; do psql -d elections -f "$f"; done
+```
+
+Some statements in 02, 05, 06 and 07 fail **on purpose**, to show a constraint, trigger or privilege refusing them. So do not use `ON_ERROR_STOP` for those scripts. Every script can be run again: 01 drops and recreates everything, and the demos in 06 undo their changes. The sample accounts sign in to the web app with `Admin-Pass-2026` (admins, at `/admin/login`) and `Promoter-Pass-2026` (promoters).
+
+### Run the app on the scripted database
+
+The schema is identical to the one Flyway builds. To start the app on a database created by the scripts, tell Flyway that version 5 is already applied, and connect as the database owner:
+
+```bash
+cd backend
+DATABASE_URL=jdbc:postgresql://localhost:5432/elections DATABASE_USERNAME=postgres DATABASE_PASSWORD=postgres \
+SPRING_FLYWAY_BASELINE_ON_MIGRATE=true SPRING_FLYWAY_BASELINE_VERSION=5 \
+SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
+```
+
+The triggers from script 06 then also apply to everything the app writes. For example, revoking a promoter adds a row to `promoter_status_log`.
+
+---
+
+## Team roles
+
+| Member | Role |
+|---|---|
+| _Name 1_ | _e.g. ERD / LDM, schema and data_ |
+| _Name 2_ | _e.g. queries, views and indexes_ |
+| _Name 3_ | _e.g. triggers, procedures, transactions, security_ |
+| _Name 4_ | _e.g. front end and back end_ |
+
+## Sources and AI use
+
+- PostgreSQL 16 documentation (constraints, PL/pgSQL, privileges, EXCLUDE constraints).
+- Spring Boot, Spring Data JPA and Spring Security reference documentation.
+- AI assistance: Claude (Anthropic) was used to review the project against the course handout, and to draft the SQL scripts in `database/`, their sample data and `docs/ERD_LDM.md`. The team reviewed, ran and can explain every script.
+
+---
+
 ## Project structure
 
 ```
@@ -181,6 +242,8 @@ backend/                 Spring Boot API
 frontend/                React app
   src/pages/             login, register, promoter page
   src/pages/admin/       admin dashboard pages
+database/                01_schema.sql ... 07_security.sql (from-scratch SQL scripts with expected outputs)
+docs/ERD_LDM.md          ERD, relational model, normalization
 scripts/create-admin.sql
 Dockerfile
 ```
