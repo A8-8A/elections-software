@@ -1,0 +1,105 @@
+---
+title: Election's Campaign Manager - Recommended logical ERD (implemented in migration V5)
+---
+erDiagram
+    ACCOUNT {
+        bigint account_id PK
+        string email
+        string password_hash
+        string account_type
+        timestamp created_at
+    }
+    ADMIN {
+        bigint account_id PK
+        string display_name
+    }
+    PROMOTER {
+        bigint account_id PK
+        string first_name
+        string last_name
+        string phone
+        string phone_normalized
+        string status
+        bigint reviewed_by
+        timestamp reviewed_at
+    }
+    VOTER {
+        bigint voter_id PK
+        bigint promoter_id
+        string full_name
+        string phone
+        string phone_normalized
+        string year_of_study
+        string major
+        string source
+        timestamp created_at
+    }
+    FOLLOW_UP {
+        bigint follow_up_id PK
+        bigint voter_id
+        bigint made_by
+        timestamp follow_up_date
+        string contact_method
+        string outcome
+        string note
+    }
+    SPONSOR {
+        bigint sponsor_id PK
+        string first_name
+        string last_name
+        string phone
+        string phone_normalized
+        string email
+        timestamp created_at
+    }
+    SPONSORSHIP {
+        bigint sponsorship_id PK
+        bigint sponsor_id
+        bigint recorded_by
+        bigint equipment_id
+        decimal amount
+        string currency
+        date received_on
+        string note
+    }
+    EQUIPMENT {
+        bigint equipment_id PK
+        bigint lent_by_sponsor_id
+        string name
+        string category
+        string condition
+        string ownership_type
+        timestamp created_at
+    }
+    EQUIPMENT_ALLOCATION {
+        bigint allocation_id PK
+        bigint equipment_id
+        bigint promoter_id
+        timestamp checkout_at
+        timestamp expected_return_at
+        timestamp returned_at
+    }
+    EXPENSE {
+        bigint expense_id PK
+        bigint recorded_by
+        bigint equipment_id
+        string description
+        decimal amount
+        string currency
+        date spent_on
+        string category
+    }
+    ACCOUNT ||--o| ADMIN : "is a / specializes"
+    ACCOUNT ||--o| PROMOTER : "is a / specializes"
+    ADMIN ||--o{ PROMOTER : "reviews / is reviewed by"
+    PROMOTER ||--o{ VOTER : "brings / is brought by"
+    VOTER ||--o{ FOLLOW_UP : "receives / is about"
+    ACCOUNT ||--o{ FOLLOW_UP : "makes / is made by"
+    SPONSOR ||--o{ SPONSORSHIP : "gives / is given by"
+    ADMIN ||--o{ SPONSORSHIP : "records / is recorded by"
+    EQUIPMENT |o--o{ SPONSORSHIP : "is financed by / finances"
+    SPONSOR |o--o{ EQUIPMENT : "lends / is lent by"
+    EQUIPMENT ||--o{ EQUIPMENT_ALLOCATION : "is checked out in / checks out"
+    PROMOTER ||--o{ EQUIPMENT_ALLOCATION : "is responsible for / is assigned to"
+    ADMIN ||--o{ EXPENSE : "records / is recorded by"
+    EQUIPMENT |o--o{ EXPENSE : "costs / is spent on"

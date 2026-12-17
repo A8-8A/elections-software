@@ -1,0 +1,27 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:20Z
+
+BEGIN;
+BEGIN
+INSERT INTO users (first_name, last_name, email, phone, phone_normalized, password_hash)
+VALUES ('Both', 'Kinds', 'both@test.com', '70333331', '70333331', 'x');
+INSERT 0 1
+-- An admin with the SAME email as a promoter is accepted by the database:
+INSERT INTO admins (email, password_hash) VALUES ('BOTH@test.com', 'x') RETURNING id, email;
+ id |     email     
+----+---------------
+ 34 | BOTH@test.com
+(1 row)
+
+INSERT 0 1
+SELECT 'users' AS relation, email FROM users WHERE lower(email) = 'both@test.com'
+UNION ALL SELECT 'admins', email FROM admins WHERE lower(email) = 'both@test.com';
+ relation |     email     
+----------+---------------
+ users    | both@test.com
+ admins   | BOTH@test.com
+(2 rows)
+
+ROLLBACK;
+ROLLBACK
+(Only the application refuses it: AuthService.register checks admins.findByEmailIgnoreCase before inserting.)

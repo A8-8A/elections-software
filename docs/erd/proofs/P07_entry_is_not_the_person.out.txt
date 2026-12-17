@@ -1,0 +1,48 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:35:54Z
+
+== phone_normalized -> full_name / year_of_study / major / promoter_id: how often do these FDs break? ==
+SELECT count(*) AS numbers,
+       count(*) FILTER (WHERE names > 1)     AS with_different_names,
+       count(*) FILTER (WHERE years > 1)     AS with_different_years,
+       count(*) FILTER (WHERE majors > 1)    AS with_different_majors,
+       count(*) FILTER (WHERE promoters > 1) AS reported_by_several_promoters
+FROM (SELECT phone_normalized, count(DISTINCT full_name) names, count(DISTINCT year_of_study) years,
+             count(DISTINCT major) majors, count(DISTINCT promoter_id) promoters
+      FROM voters GROUP BY phone_normalized) g;
+ numbers | with_different_names | with_different_years | with_different_majors | reported_by_several_promoters 
+---------+----------------------+----------------------+-----------------------+-------------------------------
+    5708 |                 5377 |                 5641 |                  5500 |                           674
+(1 row)
+
+== Example: one person, several reports by different promoters ==
+SELECT v.phone_normalized, v.full_name, v.year_of_study, v.major, coalesce(u.first_name || ' ' || u.last_name, v.promoter_label) AS brought_by, v.created_at
+FROM voters v LEFT JOIN users u ON u.id = v.promoter_id
+WHERE v.phone_normalized = (SELECT phone_normalized FROM voters WHERE source = 'FORM'
+                            GROUP BY phone_normalized HAVING count(DISTINCT promoter_id) > 1 AND count(DISTINCT full_name) > 1
+                            ORDER BY phone_normalized LIMIT 1)
+ORDER BY v.created_at, v.id;
+ phone_normalized | full_name | year_of_study |   major    |  brought_by  |          created_at           
+------------------+-----------+---------------+------------+--------------+-------------------------------
+ 70000000         | سارة 0    | FIRST         | ELECTRICAL | Promoter P58 | 2026-10-06 12:23:42.780542+00
+ 70000000         | Voter 0   | UNKNOWN       | MECHANICAL | Promoter P5  | 2026-10-06 17:14:38.264062+00
+ 70000000         | Voter 0   | FIRST         | COMPUTER   | Promoter P25 | 2026-10-06 17:15:15.38429+00
+ 70000000         | Voter 0   | FOURTH        | UNKNOWN    | Promoter P12 | 2026-10-06 17:15:18.324947+00
+(4 rows)
+
+== Why (phone_normalized, promoter_id) cannot be the key: the same promoter reports the same number again ==
+SELECT count(*) AS same_promoter_same_number_groups
+FROM (SELECT promoter_id, phone_normalized FROM voters WHERE promoter_id IS NOT NULL GROUP BY 1, 2 HAVING count(*) > 1) x;
+ same_promoter_same_number_groups 
+----------------------------------
+                             5160
+(1 row)
+
+== (phone_normalized, promoter_id, created_at) happens to be unique in this state, but nothing guarantees it ==
+SELECT count(*) AS repeated_triples
+FROM (SELECT phone_normalized, promoter_id, created_at FROM voters GROUP BY 1, 2, 3 HAVING count(*) > 1) x;
+ repeated_triples 
+------------------
+                0
+(1 row)
+

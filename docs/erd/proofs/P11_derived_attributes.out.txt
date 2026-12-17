@@ -1,0 +1,29 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:20Z
+
+WITH ranked AS (SELECT v.*, row_number() OVER (PARTITION BY phone_normalized ORDER BY created_at, id) AS rn FROM voters v)
+SELECT count(*) AS entries,
+       count(*) FILTER (WHERE rn = 1) AS counted_votes,
+       count(*) FILTER (WHERE rn > 1) AS duplicates,
+       (SELECT count(DISTINCT phone_normalized) FROM voters) AS distinct_numbers
+FROM ranked;
+ entries | counted_votes | duplicates | distinct_numbers 
+---------+---------------+------------+------------------
+   23639 |          5708 |      17931 |             5708
+(1 row)
+
+== Leaderboard (top 5) computed in SQL: counted votes and duplicates per promoter ==
+WITH ranked AS (SELECT v.*, row_number() OVER (PARTITION BY phone_normalized ORDER BY created_at, id) AS rn FROM voters v)
+SELECT u.id, u.first_name || ' ' || u.last_name AS promoter,
+       count(*) FILTER (WHERE rn = 1) AS votes, count(*) FILTER (WHERE rn > 1) AS duplicates
+FROM ranked r JOIN users u ON u.id = r.promoter_id
+GROUP BY u.id ORDER BY votes DESC, u.id LIMIT 5;
+ id |   promoter   | votes | duplicates 
+----+--------------+-------+------------
+  1 | Promoter P1  |   102 |        318
+  2 | Promoter P2  |   102 |        298
+ 43 | Promoter P43 |   102 |        290
+  4 | Promoter P4  |   101 |        295
+ 38 | Promoter P38 |   101 |        291
+(5 rows)
+

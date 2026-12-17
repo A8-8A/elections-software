@@ -1,0 +1,48 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:20Z
+
+== voters: phone -> phone_normalized (expected to HOLD: normalization is a function of the typed phone) ==
+SELECT count(*) AS phones_with_more_than_one_key
+FROM (SELECT phone FROM voters GROUP BY phone HAVING count(DISTINCT phone_normalized) > 1) x;
+ phones_with_more_than_one_key 
+-------------------------------
+                             0
+(1 row)
+
+== voters: phone_normalized -> phone (expected NOT to hold: one number, many spellings) ==
+SELECT phone_normalized, count(DISTINCT phone) AS spellings, string_agg(DISTINCT phone, ' | ') AS examples
+FROM voters GROUP BY phone_normalized HAVING count(DISTINCT phone) > 1
+ORDER BY spellings DESC, phone_normalized LIMIT 5;
+ phone_normalized | spellings |                        examples                        
+------------------+-----------+--------------------------------------------------------
+ 70000000         |         4 | +961 70 000 000 | 0096170000000 | 70-000000 | 70000000
+ 70000002         |         4 | +961 70 000 002 | 0096170000002 | 70-000002 | 70000002
+ 70000003         |         4 | +961 70 000 003 | 0096170000003 | 70-000003 | 70000003
+ 70000008         |         4 | +961 70 000 008 | 0096170000008 | 70-000008 | 70000008
+ 70000010         |         4 | +961 70 000 010 | 0096170000010 | 70-000010 | 70000010
+(5 rows)
+
+== users: phone -> phone_normalized (expected to HOLD) ==
+SELECT count(*) AS phones_with_more_than_one_key
+FROM (SELECT phone FROM users WHERE phone_normalized IS NOT NULL GROUP BY phone HAVING count(DISTINCT phone_normalized) > 1) x;
+ phones_with_more_than_one_key 
+-------------------------------
+                             0
+(1 row)
+
+== The stored derived attribute equals the rule applied again in SQL (no update anomaly so far) ==
+CREATE FUNCTION pg_temp.norm(p text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT ltrim(CASE WHEN v2 LIKE '961%' AND length(v2) - 3 >= 6 THEN substr(v2, 4) ELSE v2 END, '0')
+  FROM (SELECT CASE WHEN v LIKE '00%' THEN substr(v, 3) ELSE v END AS v2
+        FROM (SELECT regexp_replace(translate(p, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[^0-9]', '', 'g') AS v) a) b
+$$;
+CREATE FUNCTION
+SELECT 'voters' AS relation, count(*) AS rows, count(*) FILTER (WHERE phone_normalized <> pg_temp.norm(phone)) AS mismatches FROM voters
+UNION ALL
+SELECT 'users', count(*), count(*) FILTER (WHERE phone_normalized <> pg_temp.norm(phone)) FROM users;
+ relation | rows  | mismatches 
+----------+-------+------------
+ voters   | 23639 |          0
+ users    |   278 |          0
+(2 rows)
+

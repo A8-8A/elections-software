@@ -1,0 +1,28 @@
+---
+title: Schema evolution - V1 (email verification + approval) before V2 removed it
+---
+erDiagram
+    ADMIN {
+        bigint id PK
+        string email UK
+    }
+    PROMOTER {
+        bigint id PK
+        string email UK
+        boolean email_verified "dropped in V2"
+        timestamp verified_at "dropped in V2"
+        string status "PENDING removed in V2"
+    }
+    EMAIL_VERIFICATION_TOKEN {
+        bigint id PK
+        bigint user_id FK "ON DELETE CASCADE"
+        string token_hash UK "SHA-256 of emailed token"
+        timestamp expires_at
+        timestamp used_at "nullable"
+    }
+    VOTER_ENTRY {
+        bigint id PK
+        bigint promoter_id FK "nullable"
+    }
+    PROMOTER ||--o{ EMAIL_VERIFICATION_TOKEN : "receives / is sent to"
+    PROMOTER |o--o{ VOTER_ENTRY : "brings / is brought by"

@@ -1,0 +1,81 @@
+-- database: erd_fresh (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:18Z
+
+== Relations (tables) and their degree (number of attributes) ==
+SELECT table_name AS relation, count(*) AS degree
+FROM information_schema.columns WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
+GROUP BY table_name ORDER BY table_name;
+ relation | degree 
+----------+--------
+ admins   |      5
+ users    |     10
+ voters   |     11
+(3 rows)
+
+== Attributes, domains (data types) and NULL rules ==
+SELECT table_name AS relation, column_name AS attribute, data_type AS domain,
+       character_maximum_length AS max_len, is_nullable, column_default
+FROM information_schema.columns WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
+ORDER BY table_name, ordinal_position;
+ relation |    attribute     |          domain          | max_len | is_nullable |           column_default           
+----------+------------------+--------------------------+---------+-------------+------------------------------------
+ admins   | id               | bigint                   |         | NO          | nextval('admins_id_seq'::regclass)
+ admins   | email            | character varying        |     255 | NO          | 
+ admins   | password_hash    | character varying        |     255 | NO          | 
+ admins   | display_name     | character varying        |     120 | YES         | 
+ admins   | created_at       | timestamp with time zone |         | NO          | now()
+ users    | id               | bigint                   |         | NO          | nextval('users_id_seq'::regclass)
+ users    | first_name       | character varying        |      80 | NO          | 
+ users    | last_name        | character varying        |      80 | NO          | 
+ users    | email            | character varying        |     255 | NO          | 
+ users    | phone            | character varying        |      32 | NO          | 
+ users    | password_hash    | character varying        |     255 | NO          | 
+ users    | status           | character varying        |      16 | NO          | 'APPROVED'::character varying
+ users    | created_at       | timestamp with time zone |         | NO          | now()
+ users    | reviewed_at      | timestamp with time zone |         | YES         | 
+ users    | phone_normalized | character varying        |      32 | YES         | 
+ voters   | id               | bigint                   |         | NO          | nextval('voters_id_seq'::regclass)
+ voters   | full_name        | character varying        |     160 | NO          | 
+ voters   | phone            | character varying        |      32 | NO          | 
+ voters   | phone_normalized | character varying        |      32 | NO          | 
+ voters   | year_of_study    | character varying        |      16 | NO          | 'UNKNOWN'::character varying
+ voters   | major            | character varying        |      16 | NO          | 'UNKNOWN'::character varying
+ voters   | comment          | character varying        |    2000 | YES         | 
+ voters   | promoter_id      | bigint                   |         | YES         | 
+ voters   | promoter_label   | character varying        |     160 | YES         | 
+ voters   | source           | character varying        |      16 | NO          | 'FORM'::character varying
+ voters   | created_at       | timestamp with time zone |         | NO          | now()
+(26 rows)
+
+== Integrity constraints (p = primary key, f = foreign key, c = check/domain) ==
+SELECT conrelid::regclass AS relation, conname AS constraint_name, contype AS type, pg_get_constraintdef(oid) AS definition
+FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conrelid::regclass::text <> 'flyway_schema_history'
+ORDER BY 1, 3, 2;
+ relation |     constraint_name     | type |                                                                                                                                                    definition                                                                                                                                                     
+----------+-------------------------+------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ admins   | admins_pkey             | p    | PRIMARY KEY (id)
+ users    | ck_users_status         | c    | CHECK (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying])::text[])))
+ users    | users_pkey              | p    | PRIMARY KEY (id)
+ voters   | ck_voters_major         | c    | CHECK (((major)::text = ANY ((ARRAY['UNKNOWN'::character varying, 'CHEMICAL'::character varying, 'INDUSTRIAL'::character varying, 'COMPUTER'::character varying, 'ELECTRICAL'::character varying, 'MECHATRONICS'::character varying, 'PETROLEUM'::character varying, 'MECHANICAL'::character varying])::text[])))
+ voters   | ck_voters_source        | c    | CHECK (((source)::text = ANY ((ARRAY['FORM'::character varying, 'IMPORT'::character varying])::text[])))
+ voters   | ck_voters_year          | c    | CHECK (((year_of_study)::text = ANY ((ARRAY['UNKNOWN'::character varying, 'FIRST'::character varying, 'SECOND'::character varying, 'THIRD'::character varying, 'FOURTH'::character varying, 'FIFTH'::character varying])::text[])))
+ voters   | voters_promoter_id_fkey | f    | FOREIGN KEY (promoter_id) REFERENCES users(id) ON DELETE SET NULL
+ voters   | voters_pkey             | p    | PRIMARY KEY (id)
+(8 rows)
+
+== Unique indexes = alternate (candidate) keys; other indexes = internal schema access paths ==
+SELECT tablename AS relation, indexname, indexdef FROM pg_indexes
+WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY 1, 2;
+ relation |         indexname          |                                           indexdef                                           
+----------+----------------------------+----------------------------------------------------------------------------------------------
+ admins   | admins_pkey                | CREATE UNIQUE INDEX admins_pkey ON public.admins USING btree (id)
+ admins   | ux_admins_email            | CREATE UNIQUE INDEX ux_admins_email ON public.admins USING btree (lower((email)::text))
+ users    | users_pkey                 | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+ users    | ux_users_email             | CREATE UNIQUE INDEX ux_users_email ON public.users USING btree (lower((email)::text))
+ users    | ux_users_phone_normalized  | CREATE UNIQUE INDEX ux_users_phone_normalized ON public.users USING btree (phone_normalized)
+ voters   | ix_voters_created          | CREATE INDEX ix_voters_created ON public.voters USING btree (created_at)
+ voters   | ix_voters_phone_normalized | CREATE INDEX ix_voters_phone_normalized ON public.voters USING btree (phone_normalized)
+ voters   | ix_voters_promoter         | CREATE INDEX ix_voters_promoter ON public.voters USING btree (promoter_id)
+ voters   | voters_pkey                | CREATE UNIQUE INDEX voters_pkey ON public.voters USING btree (id)
+(9 rows)
+

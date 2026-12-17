@@ -1,0 +1,42 @@
+-- database: erd_fresh (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:18Z
+
+BEGIN;
+BEGIN
+-- 1. An entry pointing to a promoter that does not exist is rejected:
+SAVEPOINT s1;
+SAVEPOINT
+INSERT INTO voters (full_name, phone, phone_normalized, promoter_id) VALUES ('Ghost', '70111111', '70111111', 987654321);
+psql:P03_referential_integrity.sql:5: ERROR:  insert or update on table "voters" violates foreign key constraint "voters_promoter_id_fkey"
+DETAIL:  Key (promoter_id)=(987654321) is not present in table "users".
+ROLLBACK TO s1;
+ROLLBACK
+-- 2. A NULL foreign key is accepted (optional participation of the promoter side):
+INSERT INTO voters (full_name, phone, phone_normalized, promoter_id) VALUES ('No promoter', '70111112', '70111112', NULL) RETURNING id, promoter_id;
+ id | promoter_id 
+----+-------------
+  2 |            
+(1 row)
+
+INSERT 0 1
+-- 3. ON DELETE SET NULL: deleting a promoter keeps their entries but empties the FK:
+INSERT INTO users (first_name, last_name, email, phone, phone_normalized, password_hash) VALUES ('Del', 'Me', 'del.me@test.com', '70111113', '70111113', 'x');
+INSERT 0 1
+INSERT INTO voters (full_name, phone, phone_normalized, promoter_id) SELECT 'Brought by Del', '70111114', '70111114', id FROM users WHERE email = 'del.me@test.com';
+INSERT 0 1
+SELECT full_name, promoter_id IS NOT NULL AS has_promoter FROM voters WHERE full_name = 'Brought by Del';
+   full_name    | has_promoter 
+----------------+--------------
+ Brought by Del | t
+(1 row)
+
+DELETE FROM users WHERE email = 'del.me@test.com';
+DELETE 1
+SELECT full_name, promoter_id IS NOT NULL AS has_promoter FROM voters WHERE full_name = 'Brought by Del';
+   full_name    | has_promoter 
+----------------+--------------
+ Brought by Del | f
+(1 row)
+
+ROLLBACK;
+ROLLBACK

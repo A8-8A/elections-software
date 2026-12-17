@@ -1,0 +1,46 @@
+-- database: erd_fresh (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:18Z
+
+BEGIN;
+BEGIN
+INSERT INTO users (first_name, last_name, email, phone, phone_normalized, password_hash)
+VALUES ('Proof', 'One', 'proof.one@test.com', '71 000 001', '71000001', 'x');
+INSERT 0 1
+-- 1. A NULL primary key is rejected (entity integrity):
+SAVEPOINT s1;
+SAVEPOINT
+INSERT INTO users (id, first_name, last_name, email, phone, password_hash) VALUES (NULL, 'A', 'B', 'n@t.com', '70000009', 'x');
+psql:P02_entity_and_key_integrity.sql:9: ERROR:  null value in column "id" of relation "users" violates not-null constraint
+DETAIL:  Failing row contains (null, A, B, n@t.com, 70000009, x, APPROVED, 2026-10-20 05:29:18.620772+00, null, null).
+ROLLBACK TO s1;
+ROLLBACK
+-- 2. The same email in different capitals is rejected (alternate key lower(email)):
+SAVEPOINT s2;
+SAVEPOINT
+INSERT INTO users (first_name, last_name, email, phone, password_hash) VALUES ('A', 'B', 'PROOF.ONE@TEST.COM', '70000010', 'x');
+psql:P02_entity_and_key_integrity.sql:12: ERROR:  duplicate key value violates unique constraint "ux_users_email"
+DETAIL:  Key (lower(email::text))=(proof.one@test.com) already exists.
+ROLLBACK TO s2;
+ROLLBACK
+-- 3. The same normalized phone is rejected (alternate key phone_normalized):
+SAVEPOINT s3;
+SAVEPOINT
+INSERT INTO users (first_name, last_name, email, phone, phone_normalized, password_hash) VALUES ('A', 'B', 'other@test.com', '+961 71 000 001', '71000001', 'x');
+psql:P02_entity_and_key_integrity.sql:15: ERROR:  duplicate key value violates unique constraint "ux_users_phone_normalized"
+DETAIL:  Key (phone_normalized)=(71000001) already exists.
+ROLLBACK TO s3;
+ROLLBACK
+-- 4. ...but a NULL phone_normalized is accepted twice (a UNIQUE index does not forbid NULLs):
+INSERT INTO users (first_name, last_name, email, phone, password_hash) VALUES ('A', 'B', 'null1@test.com', '70000011', 'x');
+INSERT 0 1
+INSERT INTO users (first_name, last_name, email, phone, password_hash) VALUES ('A', 'B', 'null2@test.com', '70000011', 'x');
+INSERT 0 1
+SELECT email, phone, phone_normalized FROM users WHERE email LIKE 'null_@test.com';
+     email      |  phone   | phone_normalized 
+----------------+----------+------------------
+ null1@test.com | 70000011 | 
+ null2@test.com | 70000011 | 
+(2 rows)
+
+ROLLBACK;
+ROLLBACK

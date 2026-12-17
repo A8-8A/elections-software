@@ -1,0 +1,37 @@
+---
+title: Engineering Tarbawi - Logical ERD as implemented (migrations V1-V3)
+---
+erDiagram
+    ADMIN {
+        bigint id PK "admins.id"
+        string email UK "lower(email) unique"
+        string password_hash "bcrypt"
+        string display_name "nullable"
+        timestamp created_at
+    }
+    PROMOTER {
+        bigint id PK "users.id"
+        string first_name
+        string last_name
+        string email UK "lower(email) unique"
+        string phone "as typed"
+        string phone_normalized UK "derived from phone, nullable"
+        string password_hash "bcrypt"
+        string status "APPROVED or REJECTED"
+        timestamp created_at
+        timestamp reviewed_at "nullable"
+    }
+    VOTER_ENTRY {
+        bigint id PK "voters.id"
+        string full_name
+        string phone "as typed"
+        string phone_normalized "derived from phone"
+        string year_of_study "UNKNOWN, FIRST..FIFTH"
+        string major "UNKNOWN + 7 majors"
+        string comment "nullable"
+        bigint promoter_id FK "nullable, ON DELETE SET NULL"
+        string promoter_label "nullable, imports only"
+        string source "FORM or IMPORT"
+        timestamp created_at
+    }
+    PROMOTER |o--o{ VOTER_ENTRY : "brings / is brought by"

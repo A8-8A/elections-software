@@ -1,0 +1,25 @@
+-- database: elections
+
+[B]                ?column?                
+[B] ---------------------------------------
+[B]  B check: accounts with this email = 0
+[B] (1 row)
+[B] 
+[B]  pg_sleep 
+[B] ----------
+[B]  
+[B] (1 row)
+[B] 
+[A]                ?column?                
+[A] ---------------------------------------
+[A]  A check: accounts with this email = 0
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A] ERROR:  duplicate key value violates unique constraint "ux_users_email"
+[A] DETAIL:  Key (lower(email::text))=(race.1792474158@test.com) already exists.
+rows with race.1792474158@test.com after both sessions: 1

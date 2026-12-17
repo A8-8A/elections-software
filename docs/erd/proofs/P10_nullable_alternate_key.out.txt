@@ -1,0 +1,26 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:20Z
+
+SELECT count(*) AS accounts, count(phone_normalized) AS with_key, count(*) - count(phone_normalized) AS without_key
+FROM users;
+ accounts | with_key | without_key 
+----------+----------+-------------
+      278 |      205 |          73
+(1 row)
+
+== Every account without a key shares its number with an older account that kept it ==
+CREATE FUNCTION pg_temp.norm(p text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT ltrim(CASE WHEN v2 LIKE '961%' AND length(v2) - 3 >= 6 THEN substr(v2, 4) ELSE v2 END, '0')
+  FROM (SELECT CASE WHEN v LIKE '00%' THEN substr(v, 3) ELSE v END AS v2
+        FROM (SELECT regexp_replace(translate(p, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[^0-9]', '', 'g') AS v) a) b
+$$;
+CREATE FUNCTION
+SELECT count(*) AS without_key,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM users k WHERE k.phone_normalized = pg_temp.norm(n.phone)
+                                       AND (k.created_at, k.id) < (n.created_at, n.id))) AS older_owner_found
+FROM users n WHERE n.phone_normalized IS NULL;
+ without_key | older_owner_found 
+-------------+-------------------
+          73 |                73
+(1 row)
+

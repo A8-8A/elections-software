@@ -1,0 +1,7 @@
+-- database: elections, app: promoter-platform-1.0.0.jar (commit b4e1ff7)
+
+dashboard (entries counted duplicates)  app: 23639 5708 17931
+                                        sql: 23639 5708 17931
+MATCH: dashboard totals
+leaderboard rows with activity: app 67, sql 67
+MATCH: every promoter's counted votes and duplicates are identical

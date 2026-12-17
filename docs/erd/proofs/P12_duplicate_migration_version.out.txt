@@ -1,0 +1,6 @@
+V1__init.sql
+V2__open_signup.sql
+V2__open_signup_phone_login.sql
+V3__unique_user_phone.sql
+FlywayException: Found more than one migration with version 2
+Found more than one migration with version 2

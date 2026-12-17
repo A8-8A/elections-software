@@ -1,0 +1,46 @@
+-- database: erd_fresh (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:18Z
+
+BEGIN;
+BEGIN
+-- 1. yearOfStudy outside {UNKNOWN, FIRST..FIFTH}:
+SAVEPOINT s1;
+SAVEPOINT
+INSERT INTO voters (full_name, phone, phone_normalized, year_of_study) VALUES ('X', '70222221', '70222221', 'SIXTH');
+psql:P04_domain_constraints.sql:5: ERROR:  new row for relation "voters" violates check constraint "ck_voters_year"
+DETAIL:  Failing row contains (4, X, 70222221, 70222221, SIXTH, UNKNOWN, null, null, null, FORM, 2026-10-20 05:29:18.819848+00).
+ROLLBACK TO s1;
+ROLLBACK
+-- 2. major outside the 8 allowed values:
+SAVEPOINT s2;
+SAVEPOINT
+INSERT INTO voters (full_name, phone, phone_normalized, major) VALUES ('X', '70222222', '70222222', 'BIOLOGY');
+psql:P04_domain_constraints.sql:7: ERROR:  new row for relation "voters" violates check constraint "ck_voters_major"
+DETAIL:  Failing row contains (5, X, 70222222, 70222222, UNKNOWN, BIOLOGY, null, null, null, FORM, 2026-10-20 05:29:18.819848+00).
+ROLLBACK TO s2;
+ROLLBACK
+-- 3. status PENDING was removed from the domain by migration V2:
+SAVEPOINT s3;
+SAVEPOINT
+INSERT INTO users (first_name, last_name, email, phone, password_hash, status) VALUES ('X', 'Y', 'pending@test.com', '70222223', 'x', 'PENDING');
+psql:P04_domain_constraints.sql:9: ERROR:  new row for relation "users" violates check constraint "ck_users_status"
+DETAIL:  Failing row contains (7, X, Y, pending@test.com, 70222223, x, PENDING, 2026-10-20 05:29:18.819848+00, null, null).
+ROLLBACK TO s3;
+ROLLBACK
+-- 4. Name longer than its VARCHAR(160) domain:
+SAVEPOINT s4;
+SAVEPOINT
+INSERT INTO voters (full_name, phone, phone_normalized) VALUES (repeat('n', 161), '70222224', '70222224');
+psql:P04_domain_constraints.sql:11: ERROR:  value too long for type character varying(160)
+ROLLBACK TO s4;
+ROLLBACK
+-- 5. Defaults fill the domain value UNKNOWN when nothing is given:
+INSERT INTO voters (full_name, phone, phone_normalized) VALUES ('Defaults', '70222225', '70222225') RETURNING year_of_study, major, source;
+ year_of_study |  major  | source 
+---------------+---------+--------
+ UNKNOWN       | UNKNOWN | FORM
+(1 row)
+
+INSERT 0 1
+ROLLBACK;
+ROLLBACK

@@ -1,0 +1,32 @@
+-- database: elections (PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu)
+-- run at: 2026-10-20T05:29:20Z
+
+SELECT (SELECT count(*) FROM voters)                                   AS all_entries,
+       (SELECT count(*) FROM voters v JOIN users u ON u.id = v.promoter_id)      AS inner_join_rows,
+       (SELECT count(*) FROM voters v LEFT JOIN users u ON u.id = v.promoter_id) AS left_join_rows,
+       (SELECT count(*) FROM voters WHERE promoter_id IS NULL)          AS lost_by_inner_join;
+ all_entries | inner_join_rows | left_join_rows | lost_by_inner_join 
+-------------+-----------------+----------------+--------------------
+       23639 |           23635 |          23639 |                  4
+(1 row)
+
+== The entries that fall into the chasm, and what we still know about who brought them ==
+SELECT id, full_name, source, promoter_label FROM voters WHERE promoter_id IS NULL ORDER BY id;
+  id   |      full_name       | source | promoter_label 
+-------+----------------------+--------+----------------
+  6210 | ArabicDigitsmuwnhcx0 | IMPORT | 
+ 11247 | ArabicDigitsmuwxueld | IMPORT | 
+ 18660 | ArabicDigitsmuwyhsbp | IMPORT | 
+ 23670 | ArabicDigitsmuwyimyj | IMPORT | 
+(4 rows)
+
+== promoter_id and promoter_label are never both filled (label only covers the missing path) ==
+SELECT count(*) FILTER (WHERE promoter_id IS NOT NULL AND promoter_label IS NOT NULL) AS both_set,
+       count(*) FILTER (WHERE promoter_id IS NULL AND promoter_label IS NOT NULL)     AS label_only,
+       count(*) FILTER (WHERE promoter_id IS NULL AND promoter_label IS NULL)         AS neither
+FROM voters;
+ both_set | label_only | neither 
+----------+------------+---------
+        0 |          0 |       4
+(1 row)
+
