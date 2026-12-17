@@ -167,17 +167,17 @@ Measured on 1 CPU core with a 512 MB memory limit:
 
 ## Database scripts (COE 418 deliverable)
 
-The `database/` folder builds the whole database from scratch with plain SQL, in numbered scripts. Below every query is a comment holding the **output it produces** on the sample data, so results can be checked without running anything.
+The `database/` folder builds the whole database from scratch with plain SQL. Each script runs top to bottom with no errors, in psql, pgAdmin, DBeaver or the Neon SQL editor, and can be run again.
 
 | Script | Contents |
 |---|---|
-| `01_schema.sql` | All tables, PK, FK with ON DELETE CASCADE / SET NULL / RESTRICT, NOT NULL, UNIQUE, CHECK, DEFAULT, an EXCLUDE constraint (no overlapping bookings), disjoint ACCOUNT → ADMIN / PROMOTER generalization |
-| `02_data.sql` | 142 realistic rows in 10 tables (13 accounts + 3 admins + 10 promoters, 30 voters, 40 follow-ups, 6 sponsors, 8 items, 10 sponsorships, 10 check-outs, 12 expenses), then 8 invalid inserts that the constraints refuse |
-| `03_joins_aggregation.sql` | Q1–Q10: inner, left outer, full outer, two self joins, GROUP BY / HAVING, UNION, INTERSECT, EXCEPT |
-| `04_subqueries.sql` | S1–S10: nested, correlated, IN, NOT IN, EXISTS, NOT EXISTS, "for all" (division, done two ways), CTE + window function |
-| `05_views_indexes.sql` | 5 views (one updatable WITH CHECK OPTION). 12 justified indexes (3 composite, 1 expression, 1 partial) with EXPLAIN plans |
-| `06_triggers_functions_procedures_transactions.sql` | 3 functions, 3 triggers (+ audit table), 2 procedures, ACID explained, COMMIT / ROLLBACK / SAVEPOINT examples |
-| `07_security.sql` | Group and login roles, GRANT / REVOKE (incl. column-level), tests with SET ROLE, SQL injection: vulnerable vs. parameterized |
+| `01_schema.sql` | All tables: PK, FK (CASCADE / SET NULL / RESTRICT), NOT NULL, UNIQUE, CHECK, DEFAULT, no overlapping bookings |
+| `02_data.sql` | Sample data: 13 accounts, 30 voters, 40 follow-ups, 6 sponsors, 8 items, 10 sponsorships, 10 check-outs, 12 expenses |
+| `03_joins_aggregation.sql` | Inner, left, full outer and self joins, GROUP BY / HAVING, UNION, INTERSECT, EXCEPT |
+| `04_subqueries.sql` | Nested, correlated, IN, NOT IN, EXISTS, NOT EXISTS, division ("for all") |
+| `05_views_indexes.sql` | 3 views and 5 indexes (one composite), each with the reason for it |
+| `06_triggers_functions_procedures_transactions.sql` | 2 functions, 3 triggers, 1 procedure, COMMIT and ROLLBACK examples |
+| `07_security.sql` | Roles with GRANT / REVOKE, SQL injection: unsafe vs. parameterized |
 
 The ERD, the relational model and the normalization argument are in [`docs/ERD_LDM.md`](docs/ERD_LDM.md).
 
@@ -187,7 +187,7 @@ The ERD, the relational model and the normalization argument are in [`docs/ERD_L
 java -cp ~/.m2/repository/org/postgresql/postgresql/42.7.11/postgresql-42.7.11.jar database/demo/SqlInjectionDemo.java
 ```
 
-Add one argument to try your own search text, e.g. `"x' OR 'a'='a"`. Set `DB_URL`, `DB_USER` and `DB_PASSWORD` to use another database. Its expected output is at the end of the file.
+Add one argument to try your own search text, e.g. `"x' OR 'a'='a"`. Set `DB_URL`, `DB_USER` and `DB_PASSWORD` to use another database.
 
 ### Run from scratch
 
@@ -200,7 +200,7 @@ cd database
 for f in 0*.sql; do psql -d elections -f "$f"; done
 ```
 
-Some statements in 02, 05, 06 and 07 fail **on purpose**, to show a constraint, trigger or privilege refusing them. So do not use `ON_ERROR_STOP` for those scripts. Every script can be run again: 01 drops and recreates everything, and the demos in 06 undo their changes. The sample accounts sign in to the web app with `Admin-Pass-2026` (admins, at `/admin/login`) and `Promoter-Pass-2026` (promoters).
+In a GUI tool, open each file in order and run the whole script. The sample accounts sign in to the web app with `Admin-Pass-2026` (admins, at `/admin/login`) and `Promoter-Pass-2026` (promoters). Statements that the database refuses on purpose are left commented out at the end of `02_data.sql` and in `06`, so you can try them one at a time.
 
 ### Run the app on the scripted database
 
@@ -250,7 +250,7 @@ backend/                 Spring Boot API
 frontend/                React app
   src/pages/             login, register, promoter page
   src/pages/admin/       admin dashboard pages
-database/                01_schema.sql ... 07_security.sql (from-scratch SQL scripts with expected outputs)
+database/                01_schema.sql ... 07_security.sql (from-scratch SQL scripts)
   demo/                  SqlInjectionDemo.java (vulnerable vs. parameterized JDBC, live)
 docs/ERD_LDM.md          ERD, relational model, normalization
 scripts/create-admin.sql

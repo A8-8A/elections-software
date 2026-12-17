@@ -21,8 +21,7 @@ import java.util.List;
  *        database/demo/SqlInjectionDemo.java
  *   Optional: one argument = your own search text, e.g.  "x' OR 'a'='a"
  *   Connection: DB_URL (default jdbc:postgresql://localhost:5432/elections), DB_USER (postgres), DB_PASSWORD (postgres)
- *
- * The output of a run on the sample data of 02_data.sql is at the end of this file.
+
  */
 public class SqlInjectionDemo {
 
@@ -180,63 +179,3 @@ public class SqlInjectionDemo {
         return v == null || v.isBlank() ? fallback : v;
     }
 }
-
-/* Expected output (sample data of 02_data.sql):
-=== 1. Searching voters by name ===
-
-  Normal input:  Lynn Harb
-    unsafe SQL sent: SELECT full_name, phone FROM voters WHERE full_name = 'Lynn Harb'
-    VULNERABLE -> 1 row(s)
-                    Lynn Harb | 71 610 228
-    SAFE       -> 1 row(s)
-                    Lynn Harb | 71 610 228
-
-  Attack: always-true condition:  x' OR '1'='1
-    unsafe SQL sent: SELECT full_name, phone FROM voters WHERE full_name = 'x' OR '1'='1'
-    VULNERABLE -> 30 row(s)
-                    Karim Assaf | 03 456 789
-                    Maria Gemayel | 71 234 001
-                    Hussein Zein | +961 76 300 412
-                    Christelle Aoun | 70 812 334
-                    Mohamad Srour | 81 550 670
-                    ... 25 more
-    SAFE       -> 0 rows
-
-  Attack: UNION reads another table:  x' UNION SELECT email, account_type FROM accounts ORDER BY 2, 1 --
-    unsafe SQL sent: SELECT full_name, phone FROM voters WHERE full_name = 'x' UNION SELECT email, account_type FROM accounts ORDER BY 2, 1 --'
-    VULNERABLE -> 13 row(s)
-                    karim.haddad@campaign.lb | ADMIN
-                    maya.saab@campaign.lb | ADMIN
-                    rana.khoury@campaign.lb | ADMIN
-                    ali.hamdan@lau.edu | PROMOTER
-                    elie.nassar@lau.edu | PROMOTER
-                    ... 8 more
-    SAFE       -> 0 rows
-
-  Attack: a second statement (DELETE):  x'; DELETE FROM follow_ups; --
-    unsafe SQL sent: SELECT full_name, phone FROM voters WHERE full_name = 'x'; DELETE FROM follow_ups; --'
-    VULNERABLE -> database error: ERROR: cannot execute DELETE in a read-only transaction
-    SAFE       -> 0 rows
-
-=== 2. Signing in (email + password) ===
-
-  Right password:  email = rana.khoury@campaign.lb   password = Admin-Pass-2026
-    unsafe SQL sent: SELECT account_id FROM accounts WHERE lower(email) = lower('rana.khoury@campaign.lb') AND password_hash = crypt('Admin-Pass-2026', password_hash)
-    VULNERABLE -> SIGNED IN
-    SAFE       -> SIGNED IN
-
-  Wrong password:  email = rana.khoury@campaign.lb   password = guess
-    unsafe SQL sent: SELECT account_id FROM accounts WHERE lower(email) = lower('rana.khoury@campaign.lb') AND password_hash = crypt('guess', password_hash)
-    VULNERABLE -> refused
-    SAFE       -> refused
-
-  Attack: comment out the password check:  email = rana.khoury@campaign.lb') --   password = anything
-    unsafe SQL sent: SELECT account_id FROM accounts WHERE lower(email) = lower('rana.khoury@campaign.lb') --') AND password_hash = crypt('anything', password_hash)
-    VULNERABLE -> SIGNED IN
-    SAFE       -> refused
-
-  Attack: any account, no email or password:  email = ') OR 1=1 --   password = anything
-    unsafe SQL sent: SELECT account_id FROM accounts WHERE lower(email) = lower('') OR 1=1 --') AND password_hash = crypt('anything', password_hash)
-    VULNERABLE -> SIGNED IN
-    SAFE       -> refused
-*/
