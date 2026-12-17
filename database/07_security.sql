@@ -400,6 +400,7 @@ DEALLOCATE find_voter;
 --    Spring Data JPA sends :email as a bound parameter of a PreparedStatement. Every query in the
 --    backend is either a derived repository method or a @Query with named parameters: there is no SQL
 --    built by string concatenation anywhere in the code.
+--    Live Java version of this whole part: database/demo/SqlInjectionDemo.java (see the README).
 
 -- C9 Remove the vulnerable demo function, so the delivered database contains no concatenated SQL.
 DROP FUNCTION search_voters_unsafe(text);

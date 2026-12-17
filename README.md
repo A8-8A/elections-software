@@ -181,6 +181,14 @@ The `database/` folder builds the whole database from scratch with plain SQL, in
 
 The ERD, the relational model and the normalization argument are in [`docs/ERD_LDM.md`](docs/ERD_LDM.md).
 
+**Live SQL injection demo (Java/JDBC):** [`database/demo/SqlInjectionDemo.java`](database/demo/SqlInjectionDemo.java) runs the same voter search and the same login twice against the real database: once with concatenated SQL (`Statement`), once parameterized (`PreparedStatement`, as the app does). It shows four attacks working only against the first: always-true, UNION reading the accounts table, an injected DELETE, and signing in without a password. The vulnerable queries run in a read-only transaction that is rolled back, so the demo never changes data. The demo is not part of the app. Run it after a backend build, which downloads the driver:
+
+```bash
+java -cp ~/.m2/repository/org/postgresql/postgresql/42.7.11/postgresql-42.7.11.jar database/demo/SqlInjectionDemo.java
+```
+
+Add one argument to try your own search text, e.g. `"x' OR 'a'='a"`. Set `DB_URL`, `DB_USER` and `DB_PASSWORD` to use another database. Its expected output is at the end of the file.
+
 ### Run from scratch
 
 ```bash
@@ -243,6 +251,7 @@ frontend/                React app
   src/pages/             login, register, promoter page
   src/pages/admin/       admin dashboard pages
 database/                01_schema.sql ... 07_security.sql (from-scratch SQL scripts with expected outputs)
+  demo/                  SqlInjectionDemo.java (vulnerable vs. parameterized JDBC, live)
 docs/ERD_LDM.md          ERD, relational model, normalization
 scripts/create-admin.sql
 Dockerfile
